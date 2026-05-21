@@ -1,0 +1,1816 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>PODIUM</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow+Condensed:wght@400;600;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --ink:#050505;--ink2:#0a0a0a;--ink3:#111;--ink4:#181818;--ink5:#222;--ink6:#2a2a2a;
+  --gold:#F4B400;--golddim:rgba(244,180,0,.10);--goldmid:rgba(244,180,0,.22);--goldglow:rgba(244,180,0,.35);
+  --w:#fff;--g1:#aaa;--g2:#777;--g3:#444;--g4:#2a2a2a;
+  --bronze:#CD7F32;--silver:#C0C0C0;--ok:#22c55e;--err:#ef4444;--pp:#a78bfa;
+  --FD:'Bebas Neue',sans-serif;--FC:'Barlow Condensed',sans-serif;--FB:'DM Sans',sans-serif;
+}
+html,body{height:100%;background:#0a0a0a;overflow:hidden}
+body{font-family:var(--FB);color:var(--w);display:flex;align-items:center;justify-content:center}
+#app{width:390px;height:844px;background:var(--ink);border-radius:44px;overflow:hidden;border:1px solid #222;display:flex;flex-direction:column;position:relative;box-shadow:0 24px 80px rgba(0,0,0,.8)}
+@media(max-width:420px){#app{width:100vw;height:100dvh;border-radius:0;border:none}}
+.screen{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--ink);overflow:hidden;transition:transform .26s cubic-bezier(.4,0,.2,1),opacity .26s;opacity:0;pointer-events:none;transform:translateX(32px)}
+.screen.active{opacity:1;pointer-events:all;transform:none}
+.screen.prev{transform:translateX(-32px)}
+.scroll{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.scroll::-webkit-scrollbar{display:none}
+.appbar{display:flex;align-items:center;justify-content:space-between;padding:52px 20px 12px;flex-shrink:0}
+.logo{font-family:var(--FD);font-size:28px;letter-spacing:5px;color:var(--gold)}
+.ibtn{width:36px;height:36px;border-radius:10px;background:var(--ink3);border:1px solid var(--ink5);display:flex;align-items:center;justify-content:center;font-size:16px;cursor:pointer;flex-shrink:0;transition:background .15s}
+.ibtn:active{background:var(--ink5)}
+.btng{background:var(--gold);border:none;border-radius:12px;padding:14px 18px;font-family:var(--FC);font-size:15px;font-weight:700;color:var(--ink);cursor:pointer;letter-spacing:.8px;box-shadow:0 6px 24px var(--goldglow);transition:opacity .15s}
+.btng:active{opacity:.82}
+.btnout{background:transparent;border:1.5px solid var(--ink6);border-radius:10px;padding:11px 16px;font-family:var(--FC);font-size:13px;font-weight:700;color:var(--g1);cursor:pointer;letter-spacing:.3px;transition:all .15s}
+.btnout:active{border-color:var(--gold);color:var(--gold)}
+.chip{display:inline-flex;align-items:center;gap:3px;border-radius:50px;padding:3px 9px;font-size:10px;font-weight:700;font-family:var(--FC);letter-spacing:.5px;text-transform:uppercase}
+.cg{background:var(--golddim);border:1px solid var(--goldmid);color:var(--gold)}
+.cs{background:rgba(192,192,192,.1);border:1px solid rgba(192,192,192,.25);color:var(--silver)}
+.cb{background:rgba(205,127,50,.1);border:1px solid rgba(205,127,50,.25);color:var(--bronze)}
+.cpp{background:rgba(167,139,250,.12);border:1px solid rgba(167,139,250,.3);color:var(--pp)}
+.ck{background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.25);color:var(--ok)}
+.xptrack{height:6px;background:var(--ink4);border-radius:3px;overflow:hidden}
+.xpfill{height:100%;border-radius:3px;background:var(--gold);transition:width .5s ease}
+.card{background:var(--ink3);border:1px solid var(--ink5);border-radius:14px;overflow:hidden}
+.sec-hdr{display:flex;align-items:center;justify-content:space-between;padding:14px 20px 8px}
+.sec-t{font-family:var(--FC);font-size:12px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--g1)}
+.sec-l{font-size:12px;color:var(--gold);cursor:pointer;font-family:var(--FC);font-weight:700}
+
+/* ── BNAV ── */
+.bnav{background:rgba(5,5,5,.97);border-top:1px solid var(--ink5);display:flex;padding:6px 0 28px;flex-shrink:0;z-index:10}
+.bni{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;cursor:pointer;opacity:.35;transition:opacity .15s}
+.bni.on{opacity:1}
+.bni .bi{font-size:20px}
+.bni .bl{font-size:9px;color:var(--g2);text-transform:uppercase;letter-spacing:.4px;font-family:var(--FC)}
+.bni.on .bl{color:var(--gold)}
+.bnfab{flex:1;display:flex;align-items:center;justify-content:center}
+.fab{width:52px;height:52px;border-radius:14px;background:var(--gold);display:flex;align-items:center;justify-content:center;font-size:22px;margin-top:-18px;cursor:pointer;box-shadow:0 6px 24px var(--goldglow);transition:transform .12s}
+.fab:active{transform:scale(.92)}
+
+/* ── SPLASH ── */
+#scr-splash{justify-content:center;align-items:center}
+.sp-glow{position:absolute;width:360px;height:360px;border-radius:50%;background:radial-gradient(circle,rgba(244,180,0,.1) 0%,transparent 68%);animation:gp 3s ease-in-out infinite;pointer-events:none}
+@keyframes gp{0%,100%{transform:scale(1)}50%{transform:scale(1.15)}}
+.sp-ring{position:absolute;border-radius:50%;border:1px solid rgba(244,180,0,.07);top:50%;left:50%;transform:translate(-50%,-50%)}
+.sr1{width:170px;height:170px;border-color:rgba(244,180,0,.2);animation:rs 18s linear infinite}
+.sr2{width:260px;height:260px;animation:rs 30s linear infinite reverse}
+.sr3{width:350px;height:350px;animation:rs 46s linear infinite}
+@keyframes rs{to{transform:translate(-50%,-50%) rotate(360deg)}}
+.sp-icon{width:78px;height:78px;background:var(--gold);border-radius:22px;display:flex;align-items:center;justify-content:center;font-size:42px;margin-bottom:18px;box-shadow:0 0 56px var(--goldglow);animation:ifl 3s ease-in-out infinite;position:relative;z-index:2}
+@keyframes ifl{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+.sp-word{font-family:var(--FD);font-size:56px;letter-spacing:13px;line-height:1;margin-bottom:8px;position:relative;z-index:2}
+.sp-tag{font-family:var(--FC);font-size:12px;color:var(--gold);letter-spacing:3px;text-transform:uppercase;margin-bottom:72px;position:relative;z-index:2}
+.sp-cta{background:var(--gold);color:var(--ink);border:none;padding:18px 64px;font-family:var(--FC);font-size:17px;font-weight:700;border-radius:50px;cursor:pointer;letter-spacing:1.5px;text-transform:uppercase;box-shadow:0 8px 36px var(--goldglow);animation:ctag 2s ease-in-out infinite;position:relative;z-index:2}
+@keyframes ctag{0%,100%{box-shadow:0 8px 36px rgba(244,180,0,.35)}50%{box-shadow:0 8px 56px rgba(244,180,0,.65)}}
+
+/* ── FEED ── */
+.prog-card{margin:0 16px 12px;background:linear-gradient(135deg,#120f00,#1a1500);border:1px solid var(--goldmid);border-radius:16px;padding:16px;cursor:pointer}
+.pc-row{display:flex;align-items:center;gap:12px;margin-bottom:13px}
+.pc-avr{padding:3px;border-radius:50%;flex-shrink:0}
+.pc-av{width:54px;height:54px;border-radius:50%;background:var(--ink4);border:3px solid var(--ink);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px}
+.pc-stk{background:var(--ink4);border-radius:10px;padding:7px 10px;text-align:center;flex-shrink:0}
+.pc-sn{font-family:var(--FD);font-size:17px;color:var(--gold);letter-spacing:1px;line-height:1}
+.pp-pill{display:inline-flex;align-items:center;gap:5px;background:rgba(167,139,250,.12);border:1px solid rgba(167,139,250,.28);border-radius:50px;padding:4px 10px;font-family:var(--FC);font-size:11px;font-weight:700;color:var(--pp);cursor:pointer}
+.qs-row{display:flex;margin:0 16px 12px;background:var(--ink3);border:1px solid var(--ink5);border-radius:12px;overflow:hidden}
+.qs{flex:1;padding:12px 4px;text-align:center;border-right:1px solid var(--ink5)}
+.qs:last-child{border-right:none}
+.qs .qv{font-family:var(--FD);font-size:22px;letter-spacing:.5px}
+.qs .ql{font-family:var(--FC);font-size:9px;color:var(--g2);text-transform:uppercase;letter-spacing:.7px;margin-top:2px}
+.lvu-banner{margin:0 16px 12px;background:linear-gradient(90deg,rgba(167,139,250,.12),rgba(244,180,0,.08));border:1px solid rgba(167,139,250,.2);border-radius:12px;padding:12px 16px;display:flex;align-items:center;gap:12px}
+.fcard{margin:0 16px 12px;cursor:pointer;transition:transform .12s}
+.fcard:active{transform:scale(.98)}
+.fc-hdr{display:flex;align-items:center;padding:13px 15px;gap:10px}
+.fc-av{width:38px;height:38px;border-radius:50%;background:#2a2000;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;flex-shrink:0;border:2px solid var(--gold)}
+.medal-row{display:flex;gap:14px;padding:0 15px 13px;align-items:center}
+.mdisc{width:62px;height:62px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:28px;flex-shrink:0;position:relative;flex-shrink:0}
+.mg{background:conic-gradient(#f4b400 0deg,#c48900 60deg,#f4b400 120deg,#e0a300 180deg,#f4b400 240deg,#b07800 300deg,#f4b400 360deg);box-shadow:0 0 20px rgba(244,180,0,.4)}
+.ms{background:conic-gradient(#d0d0d0 0deg,#888 90deg,#d0d0d0 180deg,#aaa 270deg,#d0d0d0 360deg);box-shadow:0 0 14px rgba(200,200,200,.2)}
+.mb{background:conic-gradient(#cd7f32 0deg,#8b5a1e 90deg,#cd7f32 180deg,#a86628 270deg,#cd7f32 360deg)}
+.moff{position:absolute;top:-2px;right:-2px;width:18px;height:18px;background:var(--gold);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;border:1.5px solid var(--ink)}
+.mst-row{display:flex;gap:6px;margin-top:6px}
+.mst{background:var(--ink4);border-radius:7px;padding:5px 8px;text-align:center}
+.mst .mv{font-family:var(--FC);font-size:13px;font-weight:700}
+.mst .ml{font-size:9px;color:var(--g2);text-transform:uppercase;letter-spacing:.4px}
+.mid-pill{margin:0 15px 12px;background:var(--ink4);border-radius:7px;padding:7px 12px;display:flex;align-items:center;gap:8px;font-size:10px}
+.fc-acts{display:flex;border-top:1px solid var(--ink4)}
+.fca{flex:1;padding:11px 4px;text-align:center;font-family:var(--FC);font-size:11px;color:var(--g2);cursor:pointer;border-right:1px solid var(--ink4);font-weight:700;transition:color .12s}
+.fca:last-child{border-right:none}
+.fca:active,.fca.liked{color:var(--gold)}
+
+/* ── 3D VIEWER ── */
+#scr-viewer{z-index:20;background:#050505}
+#vc-wrap{flex:1;position:relative;overflow:hidden;cursor:grab;user-select:none}
+#vc-wrap:active{cursor:grabbing}
+#vc{width:100%;height:100%;display:block}
+.vbar{display:flex;align-items:center;padding:52px 20px 14px;gap:12px;background:linear-gradient(to bottom,rgba(0,0,0,.75),transparent);position:absolute;top:0;left:0;right:0;z-index:3;pointer-events:none}
+.vbar .ibtn,.vbar .ibtn2{pointer-events:all}
+.vbar .ibtn2{background:rgba(0,0,0,.5);border-color:rgba(255,255,255,.1)}
+.vtitle{font-family:var(--FD);font-size:20px;letter-spacing:2px;flex:1;line-height:1.2}
+.vdp{position:absolute;bottom:0;left:0;right:0;background:linear-gradient(to top,rgba(4,4,4,.99) 60%,rgba(4,4,4,.85) 85%,transparent);padding:16px 20px 10px;z-index:3;transition:transform .3s}
+.vdp.up{transform:translateY(calc(100% - 40px))}
+.vdp-drag{text-align:center;padding-bottom:10px;cursor:pointer;margin-bottom:2px}
+.vdp-line{width:34px;height:3px;background:var(--g3);border-radius:2px;margin:0 auto}
+.vdp-name{font-family:var(--FC);font-size:18px;font-weight:700;margin-bottom:3px}
+.vdp-sub{font-size:11px;color:var(--g2);margin-bottom:14px}
+.vdp-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:12px}
+.vdp-s{background:rgba(255,255,255,.06);border-radius:8px;padding:10px 6px;text-align:center}
+.vdp-s .dv{font-family:var(--FC);font-size:15px;font-weight:700}
+.vdp-s .dl{font-size:9px;color:var(--g2);text-transform:uppercase;letter-spacing:.5px}
+.vdp-id{display:flex;align-items:center;gap:8px;background:rgba(244,180,0,.07);border:1px solid var(--goldmid);border-radius:8px;padding:9px 12px;margin-bottom:12px}
+.vdp-btns{display:flex;gap:8px}
+.vdp-btns .btng{flex:1;padding:13px}
+.vdp-btns .btnout{flex:1}
+.vhint{position:absolute;top:50%;left:50%;transform:translate(-50%,50%);font-family:var(--FC);font-size:11px;color:rgba(255,255,255,.2);letter-spacing:1px;pointer-events:none;text-align:center;z-index:2;transition:opacity 1s}
+.vauto{position:absolute;top:76px;right:16px;font-family:var(--FC);font-size:9px;color:rgba(255,255,255,.25);letter-spacing:.8px;z-index:3}
+
+/* ── ACERVO ── */
+.afrow{display:flex;gap:6px;padding:0 16px 12px;overflow-x:auto;scrollbar-width:none}
+.afrow::-webkit-scrollbar{display:none}
+.af{flex:0 0 auto;padding:7px 14px;border-radius:50px;font-family:var(--FC);font-size:11px;font-weight:700;cursor:pointer;border:1px solid var(--ink5);background:transparent;color:var(--g2);letter-spacing:.3px;transition:all .15s}
+.af.on{background:var(--gold);border-color:var(--gold);color:var(--ink)}
+.mgrid{display:flex;flex-wrap:wrap;gap:10px;padding:0 16px}
+.mgi{width:calc(33.33% - 7px);aspect-ratio:1;border-radius:14px;background:var(--ink3);border:1px solid var(--ink5);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer;position:relative;overflow:hidden;transition:transform .12s,border-color .15s}
+.mgi:active{transform:scale(.94)}
+.mgi.official{border-color:var(--goldmid)}
+.mgi-m{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px}
+.mgi-d{font-family:var(--FC);font-size:11px;font-weight:700;color:var(--gold)}
+.mgi-n{font-size:9px;color:var(--g2);text-align:center;padding:0 4px;line-height:1.2;font-family:var(--FC)}
+.mgi-off{position:absolute;top:5px;left:6px;font-size:10px}
+.mgi-new{position:absolute;top:6px;right:6px;width:7px;height:7px;background:var(--gold);border-radius:50%}
+.mgi-add{width:calc(33.33% - 7px);aspect-ratio:1;border:1.5px dashed var(--ink6);border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer}
+.mgi-add span{font-size:24px;color:var(--ink6)}
+.mgi-add p{font-size:10px;color:var(--ink6);font-family:var(--FC)}
+
+/* ── PROFILE RPG ── */
+.ph-hero{padding:52px 20px 14px;background:linear-gradient(180deg,#100d00,#0a0900,var(--ink));position:relative;overflow:hidden;flex-shrink:0}
+.ph-glow{position:absolute;top:0;left:0;right:0;height:170px;background:radial-gradient(ellipse at 65% 0%,rgba(244,180,0,.13),transparent 60%);pointer-events:none}
+.ph-row{display:flex;gap:14px;align-items:flex-end;margin-bottom:14px;position:relative;z-index:1}
+.ph-avr{padding:3px;border-radius:50%;flex-shrink:0;position:relative}
+.ph-av{width:74px;height:74px;border-radius:50%;background:var(--ink4);border:3px solid var(--ink);display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:700;position:relative;z-index:1}
+.ph-ef{position:absolute;inset:-7px;border-radius:50%;border:2.5px solid transparent;animation:efp 2.5s ease-in-out infinite;z-index:0}
+@keyframes efp{0%,100%{transform:scale(1);opacity:.55}50%{transform:scale(1.1);opacity:.9}}
+.ph-meta{flex:1}
+.ph-n{font-size:19px;font-weight:700;line-height:1.2}
+.ph-h{font-family:var(--FC);font-size:12px;color:var(--gold);margin-top:2px;letter-spacing:.5px}
+.ph-ttl{font-family:var(--FC);font-size:11px;font-weight:700;letter-spacing:.5px;margin-top:4px}
+.ph-bio{font-size:12px;color:var(--g2);line-height:1.5;margin-top:5px}
+.ph-ebtn{width:100%;border:1px solid var(--ink5);background:transparent;color:var(--w);border-radius:10px;padding:10px;font-family:var(--FC);font-size:14px;font-weight:700;cursor:pointer;letter-spacing:.5px;position:relative;z-index:1;transition:border-color .15s}
+.lv-card{margin:0 16px 12px;background:linear-gradient(135deg,#120f00,#1a1500);border:1px solid var(--goldmid);border-radius:14px;padding:16px}
+.lv-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
+.lv-badge{display:flex;align-items:center;gap:8px}
+.lv-num{font-family:var(--FD);font-size:32px;color:var(--gold);letter-spacing:2px;line-height:1}
+.lv-title{font-family:var(--FC);font-size:14px;font-weight:700;color:var(--w)}
+.lv-sub{font-size:11px;color:var(--g2);font-family:var(--FC)}
+.pp-badge{display:flex;align-items:center;gap:6px;background:rgba(167,139,250,.12);border:1px solid rgba(167,139,250,.28);border-radius:10px;padding:8px 12px}
+.pp-val{font-family:var(--FD);font-size:24px;color:var(--pp);letter-spacing:1px;line-height:1}
+.pp-lbl{font-family:var(--FC);font-size:9px;color:rgba(167,139,250,.6);text-transform:uppercase;letter-spacing:.6px}
+.sts-row{display:flex;margin:0 16px 12px;background:var(--ink3);border:1px solid var(--ink5);border-radius:12px;overflow:hidden}
+.stc{flex:1;padding:12px 4px;text-align:center;border-right:1px solid var(--ink5)}
+.stc:last-child{border-right:none}
+.stc .sv{font-family:var(--FD);font-size:22px;letter-spacing:.5px}
+.stc .sl{font-family:var(--FC);font-size:9px;color:var(--g2);text-transform:uppercase;letter-spacing:.7px;margin-top:2px}
+.tabs{display:flex;margin:0 16px 12px;background:var(--ink3);border:1px solid var(--ink5);border-radius:10px;padding:3px}
+.tabi{flex:1;padding:9px 2px;text-align:center;border-radius:8px;font-family:var(--FC);font-size:11px;cursor:pointer;color:var(--g2);font-weight:700;letter-spacing:.3px;transition:all .15s}
+.tabi.on{background:var(--gold);color:var(--ink)}
+
+/* ── COSMETICS ── */
+.cs-sec{padding:8px 16px}
+.cs-cat{font-family:var(--FC);font-size:10px;font-weight:700;color:var(--g3);text-transform:uppercase;letter-spacing:1px;padding:8px 0;border-bottom:1px solid var(--ink4);margin-bottom:8px}
+.csgrid{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:4px}
+.ci{width:calc(33.33% - 6px);background:var(--ink3);border:1px solid var(--ink5);border-radius:12px;padding:12px 8px;display:flex;flex-direction:column;align-items:center;gap:5px;position:relative;cursor:pointer;transition:all .18s}
+.ci:active{transform:scale(.94)}
+.ci.eqd{border-color:var(--goldmid);background:linear-gradient(135deg,#130f00,#1a1400)}
+.ci.lkd{opacity:.38;cursor:default}
+.ci-icon{width:44px;height:44px;border-radius:11px;border:1px solid;display:flex;align-items:center;justify-content:center;font-size:20px}
+.ci-name{font-family:var(--FC);font-size:10px;font-weight:700;color:var(--w);text-align:center;line-height:1.2}
+.ci-req{font-size:8px;text-transform:uppercase;letter-spacing:.4px;font-family:var(--FC)}
+.ci-etag{position:absolute;top:-1px;right:-1px;background:var(--gold);border-radius:0 11px 0 8px;padding:3px 6px;font-size:8px;font-weight:700;color:var(--ink);font-family:var(--FC);text-transform:uppercase;letter-spacing:.3px}
+.ci-ltag{position:absolute;top:7px;right:7px;font-size:11px;opacity:.5}
+
+/* ── LEVEL TABLE ── */
+.lv-table{padding:0 16px}
+.lv-row-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;margin-bottom:4px;background:var(--ink3);border:1px solid var(--ink5)}
+.lv-row-item.cur{background:linear-gradient(90deg,#130f00,var(--ink3));border-color:var(--goldmid)}
+.lv-row-item.done{opacity:.6}
+.lv-ri-num{font-family:var(--FD);font-size:20px;width:28px;text-align:center;flex-shrink:0;line-height:1}
+.lv-ri-info{flex:1}
+.lv-ri-title{font-family:var(--FC);font-size:13px;font-weight:700;letter-spacing:.3px}
+.lv-ri-xp{font-size:10px;color:var(--g2);font-family:var(--FC);margin-top:1px}
+.lv-ri-pp{font-family:var(--FC);font-size:11px;font-weight:700;color:var(--pp)}
+.lv-ri-bar{width:50px}
+.lv-ri-track{height:3px;background:var(--ink5);border-radius:2px;overflow:hidden}
+.lv-ri-fill{height:100%;border-radius:2px;background:var(--gold)}
+
+/* ── STORE ── */
+#scr-store{z-index:15}
+.store-hero{padding:52px 20px 14px;background:linear-gradient(180deg,#0a0014,var(--ink))}
+.store-pp-card{margin:0 16px 14px;background:linear-gradient(135deg,#0e0019,#150020);border:1px solid rgba(167,139,250,.3);border-radius:16px;padding:16px;display:flex;align-items:center;gap:14px}
+.store-pp-big{font-family:var(--FD);font-size:48px;color:var(--pp);letter-spacing:2px;line-height:1}
+.store-cats{display:flex;gap:6px;padding:0 16px 12px;overflow-x:auto;scrollbar-width:none}
+.store-cats::-webkit-scrollbar{display:none}
+.sc-btn{flex:0 0 auto;padding:7px 14px;border-radius:50px;font-family:var(--FC);font-size:11px;font-weight:700;cursor:pointer;border:1px solid var(--ink5);background:transparent;color:var(--g2);letter-spacing:.3px;transition:all .15s}
+.sc-btn.on{background:var(--pp);border-color:var(--pp);color:var(--ink)}
+.store-grid{display:flex;flex-wrap:wrap;gap:10px;padding:0 16px}
+.si{width:calc(50% - 5px);background:var(--ink3);border:1px solid var(--ink5);border-radius:14px;overflow:hidden;cursor:pointer;transition:transform .12s}
+.si:active{transform:scale(.96)}
+.si.owned{border-color:var(--goldmid)}
+.si-img{height:100px;display:flex;align-items:center;justify-content:center;font-size:44px;position:relative}
+.si-info{padding:10px 12px 12px}
+.si-name{font-size:13px;font-weight:600;margin-bottom:4px}
+.si-desc{font-size:11px;color:var(--g2);margin-bottom:8px;line-height:1.4}
+.si-footer{display:flex;align-items:center;justify-content:space-between}
+.si-price{font-family:var(--FC);font-size:13px;font-weight:700;color:var(--pp)}
+.si-price.owned-lbl{color:var(--ok)}
+.si-buybtn{background:var(--pp);color:var(--ink);border:none;border-radius:8px;padding:6px 12px;font-family:var(--FC);font-size:11px;font-weight:700;cursor:pointer;letter-spacing:.3px;transition:opacity .15s}
+.si-buybtn:active{opacity:.75}
+.si-buybtn.owned-btn{background:rgba(34,197,94,.15);border:1px solid rgba(34,197,94,.3);color:var(--ok)}
+
+/* ── ADD MEDAL ── */
+#scr-add{z-index:15}
+.fw{padding:0 20px 40px}
+.fld{margin-bottom:13px}
+.fld label{display:block;font-family:var(--FC);font-size:11px;font-weight:700;color:var(--g2);text-transform:uppercase;letter-spacing:.8px;margin-bottom:7px}
+.fld input,.fld textarea,.fld select{width:100%;background:var(--ink3);border:1px solid var(--ink5);border-radius:10px;padding:13px 15px;font-family:var(--FB);font-size:14px;color:var(--w);outline:none;transition:border-color .15s;-webkit-appearance:none}
+.fld input:focus,.fld textarea:focus{border-color:rgba(244,180,0,.4)}
+.fld textarea{height:88px;resize:none}
+.fld select option{background:#111}
+.drow{display:flex;gap:10px;margin-bottom:14px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.drow::-webkit-scrollbar{display:none}
+.dp{flex:0 0 auto;padding:9px 14px;border-radius:10px;background:var(--ink3);border:1px solid var(--ink5);font-family:var(--FC);font-size:12px;font-weight:700;color:var(--g2);cursor:pointer;transition:all .15s}
+.dp.on{background:var(--golddim);border-color:var(--goldmid);color:var(--gold)}
+.frow{display:flex;gap:10px}
+.frow .fld{flex:1}
+.prev-card{background:linear-gradient(135deg,#120f00,#1a1500);border:1px solid var(--goldmid);border-radius:12px;padding:14px;display:flex;align-items:center;gap:14px;margin-bottom:16px}
+.prev-c{width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:28px;flex-shrink:0}
+.prev-xp{font-family:var(--FC);font-size:12px;color:var(--g2);margin-top:2px}
+
+/* ── ALBUM ── */
+.hc{display:flex;flex-direction:column;align-items:center;gap:3px;padding:0 8px 8px}
+.hcrow{display:flex;gap:3px;justify-content:center}
+.hcrow:nth-child(even){margin-left:36px}
+.hcc{width:70px;height:80px;clip-path:polygon(50% 0%,100% 25%,100% 75%,50% 100%,0% 75%,0% 25%);display:flex;align-items:center;justify-content:center;flex-shrink:0;cursor:pointer;transition:transform .12s;position:relative}
+.hcc:active{transform:scale(.91)}
+.hci{position:absolute;inset:3px;clip-path:polygon(50% 0%,100% 25%,100% 75%,50% 100%,0% 75%,0% 25%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:#1a1a1a}
+.hcc.hcg{background:#4a3800}
+.hcc.hcg .hci{background:#2a1e00}
+.hcc.hcs{background:#2a2a2a}
+.hcc.hcs .hci{background:#1a1a1a}
+.hcc.hcb{background:#3a1f00}
+.hcc.hcb .hci{background:#221200}
+.hcc.hce{background:#141414}
+.hcc.hce .hci{background:#0d0d0d}
+.hce-icon{font-size:16px;color:#2a2a2a}
+.hc-e{font-size:24px;line-height:1}
+.hc-d{font-family:'Barlow Condensed',sans-serif;font-size:9px;font-weight:700;line-height:1}
+.hc-n{font-size:7px;color:#555;font-family:'Barlow Condensed',sans-serif;text-align:center;padding:0 3px;line-height:1.2}
+
+/* ── EDIT PROFILE ── */
+#scr-editprofile{z-index:18}
+.ep-av-wrap{display:flex;flex-direction:column;align-items:center;padding:20px 0 24px;gap:12px}
+.ep-av-ring{padding:3px;border-radius:50%;cursor:pointer;position:relative}
+.ep-av-ring::after{content:'📷';position:absolute;bottom:2px;right:2px;width:22px;height:22px;background:var(--gold);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;border:2px solid var(--ink)}
+.ep-av{width:80px;height:80px;border-radius:50%;background:var(--ink4);border:3px solid var(--ink);display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:700}
+.ep-change{font-family:var(--FC);font-size:11px;color:var(--gold);letter-spacing:.5px;cursor:pointer}
+.ep-section{padding:0 20px;margin-bottom:20px}
+.ep-sec-label{font-family:var(--FC);font-size:10px;font-weight:700;color:var(--g3);text-transform:uppercase;letter-spacing:1.2px;padding:10px 0 8px;border-bottom:1px solid var(--ink5);margin-bottom:12px}
+.ep-field{margin-bottom:12px}
+.ep-field label{display:block;font-family:var(--FC);font-size:11px;font-weight:700;color:var(--g2);text-transform:uppercase;letter-spacing:.7px;margin-bottom:6px}
+.ep-field input,.ep-field textarea,.ep-field select{width:100%;background:var(--ink3);border:1px solid var(--ink5);border-radius:10px;padding:13px 15px;font-family:var(--FB);font-size:14px;color:var(--w);outline:none;transition:border-color .15s;-webkit-appearance:none}
+.ep-field input:focus,.ep-field textarea:focus{border-color:rgba(244,180,0,.4)}
+.ep-field textarea{height:80px;resize:none;line-height:1.5}
+.ep-field select option{background:#111}
+.ep-row{display:flex;gap:10px}
+.ep-row .ep-field{flex:1}
+/* Integrations */
+.int-card{background:var(--ink3);border:1px solid var(--ink5);border-radius:12px;padding:14px 16px;margin-bottom:10px;display:flex;align-items:center;gap:14px;cursor:pointer;transition:all .18s}
+.int-card:active{transform:scale(.98)}
+.int-card.connected{border-color:rgba(34,197,94,.3);background:rgba(34,197,94,.04)}
+.int-card.connecting{border-color:rgba(244,180,0,.3);background:rgba(244,180,0,.04)}
+.int-icon{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0}
+.int-info{flex:1}
+.int-name{font-size:14px;font-weight:600;margin-bottom:2px}
+.int-desc{font-size:11px;color:var(--g2);line-height:1.4}
+.int-status{font-family:var(--FC);font-size:11px;font-weight:700;flex-shrink:0;letter-spacing:.3px}
+.int-status.ok{color:var(--ok)}
+.int-status.off{color:var(--g3)}
+.int-status.pending{color:var(--gold)}
+/* Privacy toggles */
+.toggle-row{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--ink4)}
+.toggle-row:last-child{border-bottom:none}
+.toggle-label{font-size:13px;font-weight:500;margin-bottom:2px}
+.toggle-desc{font-size:11px;color:var(--g2)}
+.toggle{width:44px;height:26px;border-radius:13px;background:var(--ink5);position:relative;cursor:pointer;transition:background .2s;flex-shrink:0}
+.toggle.on{background:var(--gold)}
+.toggle::after{content:'';position:absolute;width:20px;height:20px;border-radius:50%;background:var(--w);top:3px;left:3px;transition:transform .2s;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.toggle.on::after{transform:translateX(18px)}
+.share-card{background:linear-gradient(135deg,#0f0c00,#1a1500,#0f0c00);border:1px solid var(--goldmid);border-radius:18px;padding:22px;margin:0 16px;text-align:center}
+.sc-logo{font-family:var(--FD);font-size:18px;letter-spacing:5px;color:var(--gold);margin-bottom:3px;opacity:.7}
+.sc-mdisc{width:96px;height:96px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:50px;margin:0 auto 14px}
+.sc-name{font-size:18px;font-weight:700;margin-bottom:3px}
+.sc-meta{font-family:var(--FC);font-size:12px;color:var(--g1);margin-bottom:14px;letter-spacing:.3px}
+.sc-sgrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:12px}
+.sc-s{background:rgba(255,255,255,.06);border-radius:8px;padding:9px 6px;text-align:center}
+.sc-s .sv{font-family:var(--FC);font-size:14px;font-weight:700}
+.sc-s .sl{font-size:9px;color:var(--g2);text-transform:uppercase;letter-spacing:.5px}
+.sc-id{font-family:'Courier New',monospace;font-size:10px;color:rgba(244,180,0,.55);margin-top:3px}
+.sc-footer{font-family:var(--FC);font-size:10px;color:var(--g3);letter-spacing:1px;margin-top:12px;text-transform:uppercase}
+
+/* ── TOAST ── */
+#toast{position:absolute;bottom:108px;left:50%;transform:translateX(-50%) translateY(16px);background:rgba(18,18,18,.97);border:1px solid var(--ink5);border-radius:10px;padding:10px 18px;font-family:var(--FC);font-size:13px;font-weight:700;letter-spacing:.3px;white-space:nowrap;z-index:99;opacity:0;transition:all .28s;pointer-events:none}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#toast.ok{border-color:rgba(34,197,94,.3);color:var(--ok)}
+#toast.gold{border-color:var(--goldmid);color:var(--gold)}
+#toast.pp{border-color:rgba(167,139,250,.3);color:var(--pp)}
+
+/* ── LEVEL UP OVERLAY ── */
+#lv-overlay{position:absolute;inset:0;background:rgba(0,0,0,.92);z-index:50;display:none;flex-direction:column;align-items:center;justify-content:center;padding:32px}
+.lvo-glow{width:200px;height:200px;border-radius:50%;background:radial-gradient(circle,rgba(244,180,0,.18) 0%,transparent 70%);animation:gp 2s ease-in-out infinite;margin-bottom:-100px}
+.lvo-num{font-family:var(--FD);font-size:96px;color:var(--gold);letter-spacing:4px;line-height:1;position:relative;z-index:1}
+.lvo-label{font-family:var(--FC);font-size:13px;color:var(--g1);letter-spacing:2px;text-transform:uppercase;margin-bottom:8px}
+.lvo-title{font-family:var(--FC);font-size:22px;font-weight:700;color:var(--w);margin-bottom:4px}
+.lvo-sub{font-size:13px;color:var(--g2);margin-bottom:20px;text-align:center}
+.lvo-rewards{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:24px}
+.lvo-rew{background:var(--ink3);border:1px solid var(--ink5);border-radius:10px;padding:9px 14px;font-family:var(--FC);font-size:12px;font-weight:700;text-align:center}
+.lvo-close{background:var(--gold);border:none;border-radius:12px;padding:15px 48px;font-family:var(--FC);font-size:16px;font-weight:700;color:var(--ink);cursor:pointer;letter-spacing:1px}
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- ════ SPLASH ════ -->
+<div class="screen active" id="scr-splash">
+  <div class="sp-glow"></div>
+  <div class="sp-ring sr1"></div><div class="sp-ring sr2"></div><div class="sp-ring sr3"></div>
+  <div class="sp-icon">🏅</div>
+  <div class="sp-word">PODIUM</div>
+  <div class="sp-tag">Seu legado esportivo em 3D</div>
+  <button class="sp-cta" onclick="nav('feed')">Entrar</button>
+</div>
+
+<!-- ════ FEED ════ -->
+<div class="screen" id="scr-feed">
+  <div class="appbar"><span class="logo">PODIUM</span><div style="display:flex;gap:8px"><div class="ibtn" onclick="nav('store')" title="Loja PP">🛍️</div><div class="ibtn" onclick="nav('add')">＋</div></div></div>
+  <div class="scroll" id="feed-scroll">
+    <div class="prog-card" onclick="nav('profile')">
+      <div class="pc-row">
+        <div class="pc-avr" id="f-avr" style="background:var(--gold)"><div class="pc-av" id="f-av">RC</div></div>
+        <div style="flex:1">
+          <div style="font-size:15px;font-weight:600;margin-bottom:6px" id="f-uname">Rafael Carvalho</div>
+          <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap">
+            <span id="f-lv-badge" class="chip cg">⚔️ Nv.7 Maratonista</span>
+            <span class="pp-pill" onclick="event.stopPropagation();nav('store')">💜 <span id="f-pp">340</span> PP</span>
+          </div>
+        </div>
+        <div class="pc-stk"><div style="font-size:16px">🔥</div><div class="pc-sn" id="f-stk">23</div></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;margin-bottom:5px">
+        <span style="font-family:var(--FC);font-size:11px;font-weight:700;color:var(--gold)" id="f-xpl">12.600 XP</span>
+        <span style="font-family:var(--FC);font-size:11px;color:var(--g2)" id="f-xpn">→ Nv.8: 19.100</span>
+      </div>
+      <div class="xptrack"><div class="xpfill" id="f-xpbar" style="width:0%"></div></div>
+      <div style="font-size:11px;color:var(--g3);margin-top:7px;font-family:var(--FC)" id="f-xph">6.500 XP para Competidor</div>
+    </div>
+    <div class="qs-row">
+      <div class="qs"><div class="qv" id="qs-m">5</div><div class="ql">Medalhas</div></div>
+      <div class="qs"><div class="qv" id="qs-k">190</div><div class="ql">km</div></div>
+      <div class="qs"><div class="qv" id="qs-x">12.6k</div><div class="ql">XP</div></div>
+    </div>
+    <div class="sec-hdr"><span class="sec-t">Conquistas</span><span class="sec-l" onclick="nav('acervo')">Acervo →</span></div>
+    <div id="feed-list"></div>
+    <div style="height:20px"></div>
+  </div>
+  <div class="bnav">
+    <div class="bni on" onclick="nav('feed')"><span class="bi">🏠</span><label class="bl">Feed</label></div>
+    <div class="bni" onclick="nav('acervo')"><span class="bi">🎖️</span><label class="bl">Acervo</label></div>
+    <div class="bnfab"><div class="fab" onclick="nav('add')">＋</div></div>
+    <div class="bni" onclick="nav('album')"><span class="bi">📤</span><label class="bl">Álbum</label></div>
+    <div class="bni" onclick="nav('profile')"><span class="bi">👤</span><label class="bl">Perfil</label></div>
+  </div>
+</div>
+
+<!-- ════ 3D VIEWER ════ -->
+<div class="screen" id="scr-viewer">
+  <div id="vc-wrap">
+    <canvas id="vc"></canvas>
+    <div class="vbar">
+      <div class="ibtn ibtn2" onclick="nav('acervo')">←</div>
+      <div class="vtitle" id="vt">Medalha</div>
+      <div class="ibtn ibtn2" onclick="openShareSingle(curMedal)">↗</div>
+    </div>
+    <div class="vhint" id="vhint">Arraste para girar · Pinça para zoom</div>
+    <div class="vauto" id="vauto">● AUTO</div>
+  </div>
+  <div class="vdp" id="vdp">
+    <div class="vdp-drag" onclick="toggleVDP()"><div class="vdp-line"></div></div>
+    <div class="vdp-name" id="vdp-n"></div>
+    <div class="vdp-sub" id="vdp-s"></div>
+    <div class="vdp-grid" id="vdp-g"></div>
+    <div class="vdp-id" id="vdp-id"></div>
+    <div class="vdp-btns">
+      <button class="btng" onclick="openShareSingle(curMedal)">↗ Compartilhar</button>
+      <button class="btnout" onclick="toggleVDP()">📊 Dados</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════ ACERVO ════ -->
+<div class="screen" id="scr-acervo">
+  <div class="appbar"><span class="logo" style="font-size:22px">ACERVO 3D</span><div class="ibtn" onclick="nav('add')">＋</div></div>
+  <div class="scroll">
+    <div class="afrow" id="afrow">
+      <button class="af on" onclick="filt('all',this)">Todas</button>
+      <button class="af" onclick="filt('official',this)">✓ Oficiais</button>
+      <button class="af" onclick="filt('42k',this)">42K</button>
+      <button class="af" onclick="filt('21k',this)">21K</button>
+      <button class="af" onclick="filt('other',this)">Outras</button>
+    </div>
+    <div style="padding:0 20px 10px"><div style="background:rgba(244,180,0,.05);border:1px solid var(--goldmid);border-radius:10px;padding:9px 13px;font-size:10px;color:var(--g2);line-height:1.5"><span style="color:var(--ok);font-weight:700">✓ Oficial</span> = modelo 3D real · ID único  &nbsp;|&nbsp; <span style="color:var(--g3)">📷</span> Scaneada = modelo genérico</div></div>
+    <div class="mgrid" id="acervo-grid"></div>
+    <div style="height:20px"></div>
+  </div>
+  <div class="bnav">
+    <div class="bni" onclick="nav('feed')"><span class="bi">🏠</span><label class="bl">Feed</label></div>
+    <div class="bni on" onclick="nav('acervo')"><span class="bi">🎖️</span><label class="bl">Acervo</label></div>
+    <div class="bnfab"><div class="fab" onclick="nav('add')">＋</div></div>
+    <div class="bni" onclick="nav('store')"><span class="bi">🛍️</span><label class="bl">Loja</label></div>
+    <div class="bni" onclick="nav('profile')"><span class="bi">👤</span><label class="bl">Perfil</label></div>
+  </div>
+</div>
+
+<!-- ════ PROFILE ════ -->
+<div class="screen" id="scr-profile">
+  <div class="scroll">
+    <div class="ph-hero">
+      <div class="ph-glow"></div>
+      <div class="ph-row">
+        <div class="ph-avr" id="ph-avr" style="background:var(--gold)">
+          <div class="ph-av" id="ph-av">RC<div class="ph-ef" id="ph-ef" style="border-color:var(--gold)"></div></div>
+        </div>
+        <div class="ph-meta">
+          <div class="ph-n">Rafael Carvalho</div>
+          <div class="ph-h">@rafaelcorre</div>
+          <div class="ph-ttl" id="ph-ttl" style="color:var(--gold)">✦ Maratonista</div>
+          <div class="ph-bio" id="ph-bio">Corredor apaixonado. Rumo ao topo. 🏃</div>
+        </div>
+      </div>
+      <button class="ph-ebtn" onclick="nav('editprofile')">✏️ Editar Perfil</button>
+    </div>
+    <div style="height:12px"></div>
+    <div style="padding:0 16px;margin-bottom:12px">
+      <div class="lv-card">
+        <div class="lv-row">
+          <div class="lv-badge">
+            <div class="lv-num" id="ph-lvnum">7</div>
+            <div><div class="lv-title" id="ph-lvtitle">Maratonista</div><div class="lv-sub" id="ph-lvsub">12.600 XP total</div></div>
+          </div>
+          <div class="pp-badge" onclick="nav('store')">
+            <div>
+              <div class="pp-val" id="ph-pp">340</div>
+              <div class="pp-lbl">PP</div>
+            </div>
+            <div style="font-size:11px;color:rgba(167,139,250,.5);font-family:var(--FC)">Loja →</div>
+          </div>
+        </div>
+        <div style="display:flex;justify-content:space-between;margin-bottom:5px">
+          <span style="font-family:var(--FC);font-size:11px;font-weight:700;color:var(--gold)" id="ph-xpl">12.600 XP</span>
+          <span style="font-family:var(--FC);font-size:11px;color:var(--g2)" id="ph-xpn">→ Nv.8: 19.100</span>
+        </div>
+        <div class="xptrack" style="height:7px;margin-bottom:7px"><div class="xpfill" id="ph-xpbar" style="width:0%"></div></div>
+        <div style="font-size:11px;color:var(--g3);font-family:var(--FC)" id="ph-xph">6.500 XP para Competidor</div>
+      </div>
+    </div>
+    <div class="sts-row">
+      <div class="stc"><div class="sv" id="pst-m">5</div><div class="sl">Medalhas</div></div>
+      <div class="stc"><div class="sv" id="pst-k">190</div><div class="sl">km</div></div>
+      <div class="stc"><div class="sv" id="pst-x">12.6k</div><div class="sl">XP</div></div>
+      <div class="stc"><div class="sv">23🔥</div><div class="sl">Streak</div></div>
+    </div>
+    <div class="tabs">
+      <div class="tabi on" id="pt1" onclick="ptab(1)">🎖️ Medalhas</div>
+      <div class="tabi" id="pt2" onclick="ptab(2)">✨ Cosméticos</div>
+      <div class="tabi" id="pt3" onclick="ptab(3)">📈 Níveis</div>
+    </div>
+    <div id="pc1"><div class="mgrid" id="ph-mgrid"></div><div style="padding:10px 20px 4px;font-size:10px;color:var(--g3);font-family:var(--FC)">✓ Oficial · ⭐ World Major · 📷 Scaneada</div></div>
+    <div id="pc2" style="display:none"><div id="cs-content"></div></div>
+    <div id="pc3" style="display:none"><div class="lv-table" id="lv-table"></div><div style="height:12px"></div></div>
+    <div style="height:100px"></div>
+  </div>
+  <div class="bnav">
+    <div class="bni" onclick="nav('feed')"><span class="bi">🏠</span><label class="bl">Feed</label></div>
+    <div class="bni" onclick="nav('acervo')"><span class="bi">🎖️</span><label class="bl">Acervo</label></div>
+    <div class="bnfab"><div class="fab" onclick="nav('add')">＋</div></div>
+    <div class="bni" onclick="nav('store')"><span class="bi">🛍️</span><label class="bl">Loja</label></div>
+    <div class="bni on" onclick="nav('profile')"><span class="bi">👤</span><label class="bl">Perfil</label></div>
+  </div>
+</div>
+
+<!-- ════ STORE ════ -->
+<div class="screen" id="scr-store">
+  <div style="display:flex;align-items:center;padding:52px 20px 12px;gap:12px;flex-shrink:0;background:linear-gradient(180deg,#0a0014,var(--ink))">
+    <div class="ibtn" onclick="nav('feed')">←</div>
+    <span style="font-family:var(--FD);font-size:24px;letter-spacing:4px;flex:1">PODIUM STORE</span>
+  </div>
+  <div class="scroll">
+    <div class="store-pp-card">
+      <div>
+        <div style="font-family:var(--FC);font-size:10px;color:rgba(167,139,250,.6);text-transform:uppercase;letter-spacing:1px;margin-bottom:4px">Seu saldo</div>
+        <div class="store-pp-big" id="store-pp">340</div>
+        <div style="font-family:var(--FC);font-size:11px;color:rgba(167,139,250,.5)">PODIUM POINTS</div>
+      </div>
+      <div style="flex:1"></div>
+      <div style="text-align:right">
+        <div style="font-family:var(--FC);font-size:10px;color:var(--g3);margin-bottom:4px">Como ganhar PP</div>
+        <div style="font-size:11px;color:var(--g2);line-height:1.6">+10–1200 PP ao upar nível<br>+5 PP por km rodado<br>+50 PP por medalha</div>
+      </div>
+    </div>
+    <div class="store-cats" id="store-cats">
+      <button class="sc-btn on" onclick="storeCat('all',this)">Todos</button>
+      <button class="sc-btn" onclick="storeCat('frame',this)">Frames</button>
+      <button class="sc-btn" onclick="storeCat('pedestal',this)">Pedestais</button>
+      <button class="sc-btn" onclick="storeCat('effect',this)">Efeitos</button>
+      <button class="sc-btn" onclick="storeCat('title',this)">Títulos</button>
+      <button class="sc-btn" onclick="storeCat('boost',this)">Boosts</button>
+    </div>
+    <div class="store-grid" id="store-grid"></div>
+    <div style="height:40px"></div>
+  </div>
+</div>
+
+<!-- ════ ADD MEDAL ════ -->
+<div class="screen" id="scr-add">
+  <div style="display:flex;align-items:center;padding:52px 20px 14px;gap:12px;flex-shrink:0">
+    <div class="ibtn" onclick="nav('feed')">←</div>
+    <span style="font-family:var(--FD);font-size:22px;letter-spacing:3px;flex:1">NOVA MEDALHA</span>
+  </div>
+  <div class="scroll"><div class="fw">
+    <div class="prev-card">
+      <div class="prev-c mg" id="fp-c">🏅</div>
+      <div>
+        <div style="font-size:14px;font-weight:600;margin-bottom:2px" id="fp-n">Nome da prova</div>
+        <div style="font-family:var(--FC);font-size:13px;font-weight:700;color:var(--gold)" id="fp-d">42.195 km</div>
+        <div class="prev-xp" id="fp-x">+1.920 XP ao salvar</div>
+      </div>
+    </div>
+    <div style="font-family:var(--FC);font-size:11px;font-weight:700;color:var(--g2);text-transform:uppercase;letter-spacing:.8px;margin-bottom:9px">Distância</div>
+    <div class="drow">
+      <button class="dp" onclick="setD(5,'mb',this)">5K</button>
+      <button class="dp" onclick="setD(10,'mb',this)">10K</button>
+      <button class="dp" onclick="setD(15,'mb',this)">15K</button>
+      <button class="dp" onclick="setD(21.097,'ms',this)">21K</button>
+      <button class="dp on" onclick="setD(42.195,'mg',this)">42K</button>
+      <button class="dp" onclick="setD(50,'mg',this)">Ultra</button>
+      <button class="dp" onclick="setD(0,'mg',this)">Trail</button>
+    </div>
+    <div class="fld"><label>Nome da Prova *</label><input type="text" id="fn" placeholder="Ex: São Paulo Marathon 2025" oninput="updPrev()"></div>
+    <div class="frow">
+      <div class="fld"><label>Distância (km)</label><input type="number" id="fd" value="42.195" step="0.001" oninput="updPrev()"></div>
+      <div class="fld"><label>Data</label><input type="date" id="fdt"></div>
+    </div>
+    <div class="frow">
+      <div class="fld"><label>Tempo</label><input type="text" id="ft" placeholder="3:47:22"></div>
+      <div class="fld"><label>Pace</label><input type="text" id="fp2" placeholder="5:24/km"></div>
+    </div>
+    <div class="frow">
+      <div class="fld"><label>Cidade</label><input type="text" id="fc" placeholder="São Paulo"></div>
+      <div class="fld"><label>País</label><input type="text" id="fco" value="Brasil"></div>
+    </div>
+    <div class="frow">
+      <div class="fld"><label>Posição</label><input type="number" id="fpos" placeholder="3241"></div>
+      <div class="fld"><label>Total Atletas</label><input type="number" id="ftot" placeholder="35000"></div>
+    </div>
+    <div class="fld"><label>Notas</label><textarea id="fnotes" placeholder="Como foi a prova?"></textarea></div>
+    <div class="fld"><label>Tipo</label>
+      <select id="ftype">
+        <option value="scan">📷 Scaneada (modelo genérico)</option>
+        <option value="official">✓ Oficial (parceria verificada)</option>
+        <option value="worldmajor">⭐ World Major</option>
+      </select>
+    </div>
+    <button class="btng" style="width:100%" onclick="saveMedal()">🏅 Salvar Medalha</button>
+  </div></div>
+</div>
+
+<!-- ════ ALBUM ════ -->
+<div class="screen" id="scr-album">
+  <div style="display:flex;align-items:center;padding:52px 20px 12px;gap:12px;flex-shrink:0;background:rgba(6,6,6,.97);border-bottom:1px solid #1a1a1a">
+    <div class="ibtn" onclick="nav('feed')">←</div>
+    <span style="font-family:var(--FD);font-size:22px;letter-spacing:3px;flex:1">ÁLBUM</span>
+    <button class="btng" style="padding:10px 16px;font-size:13px" onclick="exportAlbum()">↓ PNG</button>
+  </div>
+  <div class="scroll" id="album-scroll">
+    <div id="album-area" style="background:#050505;padding:20px 16px 24px;min-height:500px">
+      <div style="text-align:center;padding:12px 0 18px">
+        <div style="font-family:var(--FD);font-size:34px;letter-spacing:9px;color:var(--gold);margin-bottom:5px">PODIUM</div>
+        <div style="font-family:var(--FC);font-size:12px;color:var(--g1);letter-spacing:1px" id="alb-owner">@rafaelcorre</div>
+      </div>
+      <div style="display:flex;justify-content:center;gap:24px;margin-bottom:22px;padding:12px 0;border-top:1px solid #1a1a1a;border-bottom:1px solid #1a1a1a" id="alb-stats"></div>
+      <div style="font-family:var(--FC);font-size:10px;color:var(--g3);text-transform:uppercase;letter-spacing:1px;text-align:center;margin-bottom:14px">Coleção de Medalhas</div>
+      <div class="hc" id="hc-grid"></div>
+    </div>
+    <div style="padding:16px 16px 8px;background:rgba(5,5,5,.95);border-top:1px solid #1a1a1a">
+      <div style="font-size:11px;color:var(--g3);font-family:var(--FC);text-align:center;margin-bottom:12px">⬆ Role para ver o álbum completo</div>
+      <button class="btng" style="width:100%;margin-bottom:8px" onclick="exportAlbum()">💾 Salvar como PNG</button>
+      <button class="btnout" style="width:100%" onclick="shareAlbum()">↗ Compartilhar Álbum</button>
+    </div>
+    <div style="height:40px"></div>
+  </div>
+</div>
+
+<!-- ════ EDIT PROFILE ════ -->
+<div class="screen" id="scr-editprofile" style="z-index:18">
+  <div style="display:flex;align-items:center;padding:52px 20px 12px;gap:12px;flex-shrink:0;border-bottom:1px solid #1a1a1a;background:var(--ink)">
+    <div class="ibtn" onclick="nav('profile')">←</div>
+    <span style="font-family:var(--FD);font-size:22px;letter-spacing:3px;flex:1">EDITAR PERFIL</span>
+    <button class="btng" style="padding:10px 18px;font-size:13px" onclick="saveProfile()">Salvar</button>
+  </div>
+  <div class="scroll">
+
+    <!-- Avatar -->
+    <div class="ep-av-wrap">
+      <div class="ep-av-ring" id="ep-av-ring" style="background:var(--gold)" onclick="changeAvatar()">
+        <div class="ep-av" id="ep-av">RC</div>
+      </div>
+      <div class="ep-change" onclick="changeAvatar()">Trocar foto de perfil</div>
+    </div>
+
+    <!-- Dados Pessoais -->
+    <div class="ep-section">
+      <div class="ep-sec-label">Dados Pessoais</div>
+      <div class="ep-field"><label>Nome completo</label><input type="text" id="ep-name" placeholder="Seu nome"></div>
+      <div class="ep-field"><label>Nome de usuário</label><input type="text" id="ep-handle" placeholder="@seunome"></div>
+      <div class="ep-field"><label>Bio</label><textarea id="ep-bio" placeholder="Conte um pouco sobre você como corredor..."></textarea></div>
+      <div class="ep-row">
+        <div class="ep-field"><label>Cidade</label><input type="text" id="ep-city" placeholder="São Paulo"></div>
+        <div class="ep-field"><label>País</label><input type="text" id="ep-country" placeholder="Brasil"></div>
+      </div>
+    </div>
+
+    <!-- Dados de Corrida -->
+    <div class="ep-section">
+      <div class="ep-sec-label">Perfil de Corredor</div>
+      <div class="ep-row">
+        <div class="ep-field">
+          <label>Nível de experiência</label>
+          <select id="ep-level">
+            <option value="iniciante">Iniciante (até 1 ano)</option>
+            <option value="intermediario" selected>Intermediário (1–3 anos)</option>
+            <option value="avancado">Avançado (3–7 anos)</option>
+            <option value="elite">Elite (7+ anos)</option>
+          </select>
+        </div>
+        <div class="ep-field">
+          <label>Gênero</label>
+          <select id="ep-gender">
+            <option value="M">Masculino</option>
+            <option value="F">Feminino</option>
+            <option value="NB">Não-binário</option>
+            <option value="P">Prefiro não dizer</option>
+          </select>
+        </div>
+      </div>
+      <div class="ep-row">
+        <div class="ep-field"><label>Data de nascimento</label><input type="date" id="ep-birth"></div>
+        <div class="ep-field"><label>Pace alvo (min/km)</label><input type="text" id="ep-pace" placeholder="5:30"></div>
+      </div>
+      <div class="ep-row">
+        <div class="ep-field"><label>Peso (kg)</label><input type="number" id="ep-weight" placeholder="70"></div>
+        <div class="ep-field"><label>Altura (cm)</label><input type="number" id="ep-height" placeholder="175"></div>
+      </div>
+      <div class="ep-field">
+        <label>Distância preferida</label>
+        <select id="ep-preferred">
+          <option value="5k">5K</option>
+          <option value="10k">10K</option>
+          <option value="21k">Meia maratona (21K)</option>
+          <option value="42k" selected>Maratona (42K)</option>
+          <option value="ultra">Ultra maratona</option>
+          <option value="trail">Trail running</option>
+        </select>
+      </div>
+      <div class="ep-field">
+        <label>Objetivo atual</label>
+        <select id="ep-goal">
+          <option value="sub4">Sub 4h na maratona</option>
+          <option value="sub330">Sub 3h30 na maratona</option>
+          <option value="sub3">Sub 3h na maratona</option>
+          <option value="first">Completar minha primeira maratona</option>
+          <option value="km">Aumentar km mensais</option>
+          <option value="major">Completar World Majors</option>
+          <option value="conditioner">Manter condicionamento</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Integrações -->
+    <div class="ep-section">
+      <div class="ep-sec-label">Integrações</div>
+      <div style="font-size:12px;color:var(--g2);margin-bottom:14px;line-height:1.5">
+        Conecte seus dispositivos e apps favoritos. O PODIUM importará automaticamente suas corridas e dados de desempenho.
+      </div>
+
+      <div class="int-card connected" id="int-strava" onclick="toggleIntegration('strava')">
+        <div class="int-icon" style="background:#f4682220;border:1px solid #f4682244">🟠</div>
+        <div class="int-info">
+          <div class="int-name">Strava</div>
+          <div class="int-desc">Importa atividades, rotas e estatísticas automaticamente</div>
+        </div>
+        <div class="int-status ok" id="ist-strava">✓ Conectado</div>
+      </div>
+
+      <div class="int-card" id="int-garmin" onclick="toggleIntegration('garmin')">
+        <div class="int-icon" style="background:#00629b22;border:1px solid #00629b44">⌚</div>
+        <div class="int-info">
+          <div class="int-name">Garmin Connect</div>
+          <div class="int-desc">Dados do relógio: FC, cadência, VO₂ máx, GPS</div>
+        </div>
+        <div class="int-status off" id="ist-garmin">Conectar →</div>
+      </div>
+
+      <div class="int-card" id="int-apple" onclick="toggleIntegration('apple')">
+        <div class="int-icon" style="background:#ff3b3022;border:1px solid #ff3b3044">❤️</div>
+        <div class="int-info">
+          <div class="int-name">Apple Health</div>
+          <div class="int-desc">Passos, frequência cardíaca, sono e calorias</div>
+        </div>
+        <div class="int-status off" id="ist-apple">Conectar →</div>
+      </div>
+
+      <div class="int-card" id="int-nike" onclick="toggleIntegration('nike')">
+        <div class="int-icon" style="background:#22222266;border:1px solid #44444488">✔️</div>
+        <div class="int-info">
+          <div class="int-name">Nike Run Club</div>
+          <div class="int-desc">Histórico de treinos e corridas guiadas</div>
+        </div>
+        <div class="int-status off" id="ist-nike">Conectar →</div>
+      </div>
+
+      <div class="int-card" id="int-polar" onclick="toggleIntegration('polar')">
+        <div class="int-icon" style="background:#d4000022;border:1px solid #d4000044">🔴</div>
+        <div class="int-info">
+          <div class="int-name">Polar Flow</div>
+          <div class="int-desc">Dados de treino, zonas de FC e recuperação</div>
+        </div>
+        <div class="int-status off" id="ist-polar">Conectar →</div>
+      </div>
+
+      <div class="int-card" id="int-suunto" onclick="toggleIntegration('suunto')">
+        <div class="int-icon" style="background:#00487622;border:1px solid #00487644">🔵</div>
+        <div class="int-info">
+          <div class="int-name">Suunto App</div>
+          <div class="int-desc">Sincroniza treinos e expedições outdoor</div>
+        </div>
+        <div class="int-status off" id="ist-suunto">Conectar →</div>
+      </div>
+
+      <div style="background:var(--ink3);border:1px dashed var(--ink6);border-radius:12px;padding:12px 16px;text-align:center;margin-top:4px">
+        <div style="font-family:var(--FC);font-size:11px;color:var(--g3)">Mais integrações em breve: Coros, Wahoo, Whoop, Fitbit</div>
+      </div>
+    </div>
+
+    <!-- Privacidade -->
+    <div class="ep-section">
+      <div class="ep-sec-label">Privacidade</div>
+      <div style="background:var(--ink3);border:1px solid var(--ink5);border-radius:12px;padding:0 16px">
+        <div class="toggle-row">
+          <div><div class="toggle-label">Perfil público</div><div class="toggle-desc">Qualquer pessoa pode ver seu medalheiro</div></div>
+          <div class="toggle on" id="tgl-public" onclick="toggleTgl('public')"></div>
+        </div>
+        <div class="toggle-row">
+          <div><div class="toggle-label">Aparecer no ranking global</div><div class="toggle-desc">Seu perfil aparece nos rankings públicos</div></div>
+          <div class="toggle on" id="tgl-ranking" onclick="toggleTgl('ranking')"></div>
+        </div>
+        <div class="toggle-row">
+          <div><div class="toggle-label">Compartilhar localização</div><div class="toggle-desc">Mostrar cidade nas corridas do feed</div></div>
+          <div class="toggle on" id="tgl-location" onclick="toggleTgl('location')"></div>
+        </div>
+        <div class="toggle-row">
+          <div><div class="toggle-label">Notificações de conquistas</div><div class="toggle-desc">Avisos ao upar nível ou ganhar badges</div></div>
+          <div class="toggle on" id="tgl-notif" onclick="toggleTgl('notif')"></div>
+        </div>
+        <div class="toggle-row">
+          <div><div class="toggle-label">Modo noturno automático</div><div class="toggle-desc">Escurece o app após 22h</div></div>
+          <div class="toggle" id="tgl-dark" onclick="toggleTgl('dark')"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Conta -->
+    <div class="ep-section">
+      <div class="ep-sec-label">Conta</div>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <div style="background:var(--ink3);border:1px solid var(--ink5);border-radius:10px;padding:13px 16px;display:flex;align-items:center;justify-content:space-between;cursor:pointer" onclick="toast('Em breve','gold')">
+          <span style="font-size:13px;font-weight:500">🔒 Alterar senha</span>
+          <span style="color:var(--g3)">→</span>
+        </div>
+        <div style="background:var(--ink3);border:1px solid var(--ink5);border-radius:10px;padding:13px 16px;display:flex;align-items:center;justify-content:space-between;cursor:pointer" onclick="toast('Email de verificação enviado','ok')">
+          <span style="font-size:13px;font-weight:500">📧 Verificar e-mail</span>
+          <span style="color:var(--g3)">→</span>
+        </div>
+        <div style="background:rgba(239,68,68,.06);border:1px solid rgba(239,68,68,.2);border-radius:10px;padding:13px 16px;display:flex;align-items:center;justify-content:space-between;cursor:pointer" onclick="confirmDelete()">
+          <span style="font-size:13px;font-weight:500;color:var(--err)">🗑️ Excluir conta</span>
+          <span style="color:var(--err);opacity:.5">→</span>
+        </div>
+      </div>
+    </div>
+
+    <div style="height:48px"></div>
+  </div>
+</div>
+
+<!-- ════ SHARE ════ -->
+<div class="screen" id="scr-share">
+  <div style="display:flex;align-items:center;padding:52px 20px 12px;gap:12px;flex-shrink:0">
+    <div class="ibtn" id="share-back">←</div>
+    <span style="font-family:var(--FD);font-size:22px;letter-spacing:3px;flex:1">COMPARTILHAR</span>
+  </div>
+  <div class="scroll">
+    <div id="share-area">
+      <div class="share-card" id="share-card">
+        <div class="sc-logo">PODIUM</div>
+        <div class="sc-mdisc" id="sc-disc"></div>
+        <div class="sc-name" id="sc-name"></div>
+        <div class="sc-meta" id="sc-meta"></div>
+        <div class="sc-sgrid" id="sc-grid"></div>
+        <div class="sc-id" id="sc-id"></div>
+        <div class="sc-footer">podium.app</div>
+      </div>
+    </div>
+    <div style="padding:16px">
+      <button class="btng" style="width:100%;margin-bottom:8px" onclick="dlShare()">💾 Baixar PNG</button>
+      <button class="btnout" style="width:100%;margin-bottom:8px" onclick="wsShare()">↗ Compartilhar via…</button>
+      <button class="btnout" style="width:100%" onclick="nav('viewer')">← Voltar</button>
+    </div>
+  </div>
+</div>
+
+<!-- LEVEL UP OVERLAY -->
+<div id="lv-overlay">
+  <div class="lvo-glow"></div>
+  <div class="lvo-num" id="lvo-num">8</div>
+  <div class="lvo-label">LEVEL UP!</div>
+  <div class="lvo-title" id="lvo-title">Competidor</div>
+  <div class="lvo-sub" id="lvo-sub">+70 PP ganhos · Novo cosmético desbloqueado</div>
+  <div class="lvo-rewards" id="lvo-rewards"></div>
+  <button class="lvo-close" onclick="closeLvUp()">🏆 Continuar</button>
+</div>
+
+<div id="toast"></div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════════
+// RPG LEVEL DATA — 20 níveis com títulos e PP
+// ══════════════════════════════════════════════════════════
+const LVLS=[
+  {n:1, title:'Iniciante',            xp:0,      pp:10,  color:'#888',  unlock:'Frame Iniciante'},
+  {n:2, title:'Caminhante',           xp:500,    pp:10,  color:'#aaa',  unlock:'Pedestal Madeira'},
+  {n:3, title:'Corredor Urbano',      xp:1300,   pp:15,  color:'#CD7F32',unlock:'Efeito Brilho'},
+  {n:4, title:'Atleta de Rua',        xp:2700,   pp:20,  color:'#CD7F32',unlock:'Frame Bronze'},
+  {n:5, title:'Velocista',            xp:4900,   pp:30,  color:'#C0C0C0',unlock:'Fundo Estádio'},
+  {n:6, title:'Resistente',           xp:8100,   pp:40,  color:'#C0C0C0',unlock:'Frame Prata'},
+  {n:7, title:'Maratonista',          xp:12600,  pp:55,  color:'#F4B400',unlock:'Pedestal Cristal'},
+  {n:8, title:'Competidor',           xp:19100,  pp:70,  color:'#F4B400',unlock:'Frame Ouro'},
+  {n:9, title:'Atleta Elite',         xp:28100,  pp:90,  color:'#F4B400',unlock:'Fundo Olimpo'},
+  {n:10,title:'Guerreiro',            xp:40600,  pp:120, color:'#60a5fa',unlock:'Aura Dourada + Frame Épico'},
+  {n:11,title:'Campeão Regional',     xp:57600,  pp:160, color:'#60a5fa',unlock:'Pedestal Ouro Sólido'},
+  {n:12,title:'Mestre das Pistas',    xp:80600,  pp:200, color:'#60a5fa',unlock:'Frame Azul Elite'},
+  {n:13,title:'Lenda Regional',       xp:111600, pp:250, color:'#a78bfa',unlock:'Fundo Galáxia'},
+  {n:14,title:'Corredor de Ferro',    xp:153600, pp:300, color:'#a78bfa',unlock:'Efeito Lightning'},
+  {n:15,title:'Elite Nacional',       xp:209600, pp:380, color:'#a78bfa',unlock:'Pedestal Anti-gravidade'},
+  {n:16,title:'Corredor Mundial',     xp:284600, pp:480, color:'#f87171',unlock:'Frame Lenda Carmesim'},
+  {n:17,title:'Lenda das Ruas',       xp:384600, pp:600, color:'#f87171',unlock:'Chamas Vivas'},
+  {n:18,title:'Mestre do Asfalto',    xp:519600, pp:750, color:'#f87171',unlock:'Fundo Salão dos Lendários'},
+  {n:19,title:'Semideus do Esporte',  xp:699600, pp:950, color:'#F4B400',unlock:'Aura Divina + Fogo Eterno'},
+  {n:20,title:'PODIUM LEGEND',        xp:939600, pp:1200,color:'#F4B400',unlock:'👑 Frame PODIUM LEGEND — único e eterno'},
+];
+
+const XPS={km:10,r5k:100,r10k:250,r21k:600,r42k:1500,ultra:3000,scan:150,official:500,wmajor:2000};
+
+// COSMETICS with PP prices for store
+const COSM={
+  frames:[
+    {id:'fr_init',   name:'Frame Iniciante', icon:'🖼️', color:'#888',    type:'frame', lvReq:1,  ppPrice:0,   owned:true,  equipped:false},
+    {id:'fr_bronze', name:'Frame Bronze',    icon:'🖼️', color:'#CD7F32', type:'frame', lvReq:4,  ppPrice:0,   owned:true,  equipped:false},
+    {id:'fr_silver', name:'Frame Prata',     icon:'🖼️', color:'#C0C0C0', type:'frame', lvReq:6,  ppPrice:0,   owned:true,  equipped:false},
+    {id:'fr_gold',   name:'Frame Dourado',   icon:'🖼️', color:'#F4B400', type:'frame', lvReq:8,  ppPrice:0,   owned:true,  equipped:true},
+    {id:'fr_elite',  name:'Frame Elite',     icon:'🖼️', color:'#60a5fa', type:'frame', lvReq:10, ppPrice:200, owned:false, equipped:false},
+    {id:'fr_purple', name:'Frame Lenda',     icon:'🖼️', color:'#a78bfa', type:'frame', lvReq:13, ppPrice:400, owned:false, equipped:false},
+    {id:'fr_red',    name:'Frame Carmesim',  icon:'🖼️', color:'#f87171', type:'frame', lvReq:16, ppPrice:600, owned:false, equipped:false},
+    {id:'fr_legend', name:'PODIUM LEGEND 👑',icon:'👑', color:'#F4B400', type:'frame', lvReq:20, ppPrice:1500,owned:false, equipped:false},
+  ],
+  pedestals:[
+    {id:'ped_wood',  name:'Madeira',         icon:'🪵', color:'#CD7F32', type:'pedestal', lvReq:2,  ppPrice:0,   owned:true,  equipped:false},
+    {id:'ped_mbl',   name:'Mármore',         icon:'🏛️', color:'#C0C0C0', type:'pedestal', lvReq:5,  ppPrice:50,  owned:true,  equipped:false},
+    {id:'ped_crys',  name:'Cristal',         icon:'💎', color:'#a78bfa', type:'pedestal', lvReq:7,  ppPrice:0,   owned:true,  equipped:true},
+    {id:'ped_gold',  name:'Ouro Sólido',     icon:'🏺', color:'#F4B400', type:'pedestal', lvReq:11, ppPrice:300, owned:false, equipped:false},
+    {id:'ped_anti',  name:'Anti-gravidade',  icon:'🌀', color:'#60a5fa', type:'pedestal', lvReq:15, ppPrice:500, owned:false, equipped:false},
+    {id:'ped_fire',  name:'Fogo Eterno',     icon:'🔥', color:'#f87171', type:'pedestal', lvReq:19, ppPrice:900, owned:false, equipped:false},
+  ],
+  effects:[
+    {id:'eff_glow',  name:'Brilho Suave',    icon:'✨', color:'#C0C0C0', type:'effect', lvReq:3,  ppPrice:0,   owned:true,  equipped:false},
+    {id:'eff_aura',  name:'Aura Dourada',    icon:'🌟', color:'#F4B400', type:'effect', lvReq:9,  ppPrice:0,   owned:true,  equipped:true},
+    {id:'eff_light', name:'Lightning',       icon:'⚡', color:'#60a5fa', type:'effect', lvReq:14, ppPrice:350, owned:false, equipped:false},
+    {id:'eff_flame', name:'Chamas Vivas',    icon:'🔥', color:'#f87171', type:'effect', lvReq:17, ppPrice:650, owned:false, equipped:false},
+    {id:'eff_divine',name:'Aura Divina',     icon:'☀️', color:'#F4B400', type:'effect', lvReq:19, ppPrice:1000,owned:false, equipped:false},
+  ],
+  titles:[
+    {id:'tit_run',   name:'Corredor',        icon:'🏃', color:'#CD7F32', type:'title', lvReq:1,  ppPrice:0,   owned:true,  equipped:false},
+    {id:'tit_mara',  name:'Maratonista',     icon:'🏅', color:'#F4B400', type:'title', lvReq:7,  ppPrice:0,   owned:true,  equipped:true},
+    {id:'tit_elite', name:'Atleta Elite',    icon:'💎', color:'#60a5fa', type:'title', lvReq:9,  ppPrice:150, owned:false, equipped:false},
+    {id:'tit_iron',  name:'Corredor de Ferro',icon:'⚙️',color:'#888',   type:'title', lvReq:14, ppPrice:250, owned:false, equipped:false},
+    {id:'tit_legend',name:'LENDA',           icon:'👑', color:'#f87171', type:'title', lvReq:17, ppPrice:500, owned:false, equipped:false},
+    {id:'tit_god',   name:'SEMIDEUS',        icon:'⚡', color:'#F4B400', type:'title', lvReq:19, ppPrice:800, owned:false, equipped:false},
+  ],
+  boosts:[
+    {id:'bst_xp2',   name:'XP x2 (1h)',      icon:'⚡', color:'#F4B400', type:'boost', lvReq:1,  ppPrice:80,  owned:false, equipped:false},
+    {id:'bst_xp3',   name:'XP x3 (30min)',   icon:'🚀', color:'#f87171', type:'boost', lvReq:5,  ppPrice:150, owned:false, equipped:false},
+    {id:'bst_stk',   name:'Streak Protect',  icon:'🛡️', color:'#22c55e', type:'boost', lvReq:3,  ppPrice:100, owned:false, equipped:false},
+    {id:'bst_pp2',   name:'PP x2 (24h)',     icon:'💜', color:'#a78bfa', type:'boost', lvReq:8,  ppPrice:200, owned:false, equipped:false},
+  ],
+};
+
+const STORE_ITEMS=[
+  ...Object.values(COSM).flat().filter(i=>i.ppPrice>0),
+];
+
+let ST={
+  user:{
+    name:'Rafael Carvalho',handle:'@rafaelcorre',xp:12600,pp:340,streak:23,
+    bio:'Corredor apaixonado. Rumo ao topo. 🏃',
+    city:'São Paulo',country:'Brasil',
+    birth:'1990-04-15',gender:'M',weight:72,height:178,
+    level:'intermediario',preferred:'42k',goal:'sub4',pace:'5:30',
+    integrations:{strava:true,garmin:false,apple:false,nike:false,polar:false,suunto:false},
+    privacy:{public:true,ranking:true,location:true,notif:true,dark:false},
+  },
+  medals:[
+    {id:'m1',name:'São Paulo Marathon 2025',distance:42.195,time:'3:47:22',pace:'5:24/km',date:'2025-04-06',city:'São Paulo',country:'Brasil',position:3241,total:35000,notes:'Melhor tempo!',type:'official',mid:'SPM2025-042-003241',likes:247,km:42.195},
+    {id:'m2',name:'Berlin Marathon 2024',distance:42.195,time:'3:52:10',pace:'5:30/km',date:'2024-09-29',city:'Berlin',country:'Alemanha',position:18420,total:46000,notes:'World Major ✓',type:'worldmajor',mid:'CHI2024-042-022100',likes:183,km:42.195},
+    {id:'m3',name:'Meia Rio 2025',distance:21.097,time:'1:52:44',pace:'5:19/km',date:'2025-03-23',city:'Rio de Janeiro',country:'Brasil',position:892,total:15000,notes:'Top 6%!',type:'official',mid:'MERIO2025-021-000892',likes:96,km:21.097},
+    {id:'m4',name:'São Silvestre 2024',distance:15,time:'1:08:33',pace:'4:34/km',date:'2024-12-31',city:'São Paulo',country:'Brasil',position:540,total:30000,notes:'Virada do ano!',type:'scan',mid:'SCAN-SILV2024-RC',likes:74,km:15},
+    {id:'m5',name:'SP City Run 2025',distance:10,time:'0:44:12',pace:'4:25/km',date:'2025-02-15',city:'São Paulo',country:'Brasil',position:210,total:8000,notes:'Top 3%',type:'official',mid:'SPCR2025-010-000210',likes:58,km:10},
+  ],
+  cosm:COSM,
+  filter:'all',
+  storeCat:'all',
+};
+
+let curMedal=null, prevScr=null;
+let threeR=null,threeAF=null,threeGrp=null,threeScene=null,threeCamera=null;
+let vdpOpen=true, autoRot=true;
+
+// ── COMPUTED ──────────────────────────────────────────────
+function getLevel(xp){
+  let cur=LVLS[0];
+  for(const l of LVLS){if(xp>=l.xp)cur=l; else break;}
+  return cur;
+}
+function getNextLevel(xp){
+  const cur=getLevel(xp);
+  const idx=LVLS.indexOf(cur);
+  return LVLS[idx+1]||null;
+}
+function getLvProgress(xp){
+  const cur=getLevel(xp),nxt=getNextLevel(xp);
+  if(!nxt)return 1;
+  return Math.min((xp-cur.xp)/(nxt.xp-cur.xp),1);
+}
+function calcXP(m){
+  let x=0;
+  if(m.type==='worldmajor')x+=XPS.wmajor;
+  else if(m.type==='official')x+=XPS.official;
+  else x+=XPS.scan;
+  x+=m.km*XPS.km;
+  if(m.distance>=42)x+=XPS.r42k;
+  else if(m.distance>=21)x+=XPS.r21k;
+  else if(m.distance>=10)x+=XPS.r10k;
+  else x+=XPS.r5k;
+  return Math.round(x);
+}
+function totalKm(){return ST.medals.reduce((s,m)=>s+m.km,0);}
+function getEq(type){
+  for(const arr of Object.values(ST.cosm)){
+    const e=arr.find(c=>c.type===type&&c.equipped);
+    if(e)return e;
+  }return null;
+}
+function mClass(m){return m.distance>=42?'mg':m.distance>=21?'ms':'mb';}
+
+// ── NAV ───────────────────────────────────────────────────
+function nav(s){
+  const cur=document.querySelector('.screen.active');
+  if(cur){cur.classList.remove('active');cur.classList.add('prev');}
+  const nxt=document.getElementById('scr-'+s);
+  if(!nxt)return;
+  setTimeout(()=>{if(cur)cur.classList.remove('prev');},280);
+  nxt.classList.add('active');
+  prevScr=cur?cur.id.replace('scr-',''):null;
+  onEnter(s);
+}
+function onEnter(s){
+  if(s==='feed')rFeed();
+  if(s==='acervo')rAcervo();
+  if(s==='profile')rProfile();
+  if(s==='album')rAlbum();
+  if(s==='store')rStore();
+  if(s==='editprofile')rEditProfile();
+  if(s==='viewer'&&curMedal)openViewer(ST.medals.find(m=>m.id===curMedal));
+}
+
+// ── FEED ──────────────────────────────────────────────────
+function rFeed(){
+  const lv=getLevel(ST.user.xp), nxt=getNextLevel(ST.user.xp), prog=getLvProgress(ST.user.xp);
+  const fr=getEq('frame');
+  document.getElementById('f-avr').style.background=fr?fr.color:'var(--gold)';
+  document.getElementById('f-lv-badge').textContent=`⚔️ Nv.${lv.n} ${lv.title}`;
+  document.getElementById('f-lv-badge').style.color=lv.color;
+  document.getElementById('f-pp').textContent=ST.user.pp;
+  document.getElementById('f-xpl').textContent=`${ST.user.xp.toLocaleString()} XP`;
+  document.getElementById('f-xpbar').style.width=(prog*100).toFixed(1)+'%';
+  document.getElementById('qs-m').textContent=ST.medals.length;
+  document.getElementById('qs-k').textContent=Math.round(totalKm());
+  document.getElementById('qs-x').textContent=(ST.user.xp/1000).toFixed(1)+'k';
+  if(nxt){
+    document.getElementById('f-xpn').textContent=`→ Nv.${nxt.n}: ${nxt.xp.toLocaleString()}`;
+    document.getElementById('f-xph').textContent=`${(nxt.xp-ST.user.xp).toLocaleString()} XP para ${nxt.title}`;
+  }else{
+    document.getElementById('f-xpn').textContent='🏆 MAX';
+    document.getElementById('f-xph').textContent='PODIUM LEGEND alcançado!';
+  }
+  document.getElementById('feed-list').innerHTML=ST.medals.map(m=>`
+    <div class="fcard card" onclick="openMV('${m.id}')">
+      <div class="fc-hdr">
+        <div class="fc-av">${ST.user.name.split(' ').map(w=>w[0]).join('').slice(0,2)}</div>
+        <div style="flex:1"><div style="font-size:13px;font-weight:600">${ST.user.name}</div><div style="font-size:11px;color:var(--g2)">${m.city}, ${m.country} · ${m.date}</div></div>
+        <span class="chip ${m.distance>=42?'cg':m.distance>=21?'cs':'cb'}">${m.distance>=42?'42K':m.distance>=21?'21K':m.distance+'K'}</span>
+      </div>
+      <div class="medal-row">
+        <div class="mdisc ${mClass(m)}" style="position:relative">${m.distance>=21?'🏅':'🎖️'}${m.type!=='scan'?'<div class="moff">✓</div>':''}</div>
+        <div style="flex:1">
+          <div style="font-size:14px;font-weight:600;margin-bottom:3px">${m.name}</div>
+          <div style="font-family:var(--FC);font-size:12px;font-weight:700;color:${m.distance>=42?'var(--gold)':m.distance>=21?'var(--silver)':'var(--bronze)'};margin-bottom:7px">${m.distance} km</div>
+          <div class="mst-row">
+            ${m.time?`<div class="mst"><div class="mv">${m.time}</div><div class="ml">Tempo</div></div>`:''}
+            ${m.pace?`<div class="mst"><div class="mv">${m.pace}</div><div class="ml">Pace</div></div>`:''}
+            ${m.position?`<div class="mst"><div class="mv">#${m.position.toLocaleString()}</div><div class="ml">Pos.</div></div>`:''}
+          </div>
+        </div>
+      </div>
+      <div class="mid-pill">
+        <span style="font-family:var(--FC);font-size:9px;color:var(--g2);text-transform:uppercase;letter-spacing:.6px;font-weight:700">ID</span>
+        <span style="font-family:'Courier New',monospace;color:var(--gold);flex:1;margin:0 8px">${m.mid}</span>
+        <span style="font-family:var(--FC);font-size:9px;font-weight:700;color:${m.type!=='scan'?'var(--ok)':'var(--g3)'}">${m.type==='worldmajor'?'⭐ Major':m.type==='official'?'✓ Oficial':'📷 Scan'}</span>
+      </div>
+      ${m.notes?`<div style="padding:0 15px 12px;font-size:12px;color:var(--g2);font-style:italic">"${m.notes}"</div>`:''}
+      <div class="fc-acts">
+        <div class="fca liked">🏅 ${m.likes}</div>
+        <div class="fca" onclick="event.stopPropagation();openMV('${m.id}')">🔄 Ver 3D</div>
+        <div class="fca" onclick="event.stopPropagation();openShareSingle('${m.id}')">↗ Share</div>
+      </div>
+    </div>`).join('');
+}
+
+// ── ACERVO ────────────────────────────────────────────────
+function filt(f,btn){
+  ST.filter=f;
+  document.querySelectorAll('.af').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on'); rAcervo();
+}
+function rAcervo(){
+  let ms=ST.medals;
+  if(ST.filter==='official')ms=ms.filter(m=>m.type!=='scan');
+  else if(ST.filter==='42k')ms=ms.filter(m=>m.distance>=42);
+  else if(ST.filter==='21k')ms=ms.filter(m=>m.distance>=21&&m.distance<42);
+  else if(ST.filter==='other')ms=ms.filter(m=>m.distance<21);
+  document.getElementById('acervo-grid').innerHTML=ms.map(m=>`
+    <div class="mgi ${m.type!=='scan'?'official':''}" onclick="openMV('${m.id}')">
+      ${m.type==='worldmajor'?'<div class="mgi-off">⭐</div>':m.type==='official'?'<div class="mgi-off">✓</div>':''}
+      <div class="mgi-m ${mClass(m)}">${m.distance>=42?'🏅':m.distance>=21?'🥈':'🎖️'}</div>
+      <div class="mgi-d">${m.distance>=42?'42K':m.distance>=21?'21K':m.distance+'K'}</div>
+      <div class="mgi-n">${m.name.replace(/ 20\d\d/,'').slice(0,20)}</div>
+    </div>`).join('')+`<div class="mgi-add" onclick="nav('add')"><span>+</span><p>Adicionar</p></div>`;
+  rPhMGrid();
+}
+
+// ── THREE.JS 3D VIEWER (FIXED) ────────────────────────────
+function openMV(id){curMedal=id;nav('viewer');}
+
+function openViewer(medal){
+  if(!medal)return;
+  destroyV();
+  const wrap=document.getElementById('vc-wrap');
+  const canvas=document.getElementById('vc');
+  // Use wrap's actual pixel dimensions
+  const W=wrap.offsetWidth||390;
+  const H=wrap.offsetHeight||500;
+  const dpr=Math.min(window.devicePixelRatio||1,2);
+
+  // ── Renderer ──
+  const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
+  renderer.setPixelRatio(dpr);
+  renderer.setSize(W,H,true); // sets canvas size + style
+  renderer.shadowMap.enabled=true;
+  renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  renderer.outputEncoding=THREE.sRGBEncoding;
+  renderer.toneMapping=THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure=1.2;
+
+  // ── Scene + Camera ──
+  const scene=new THREE.Scene();
+  scene.background=new THREE.Color(0x050505);
+  const camera=new THREE.PerspectiveCamera(38,W/H,.1,100);
+  camera.position.set(0,0.4,5.2);
+  camera.lookAt(0,0,0);
+
+  // ── Environment (simple gradient background sphere) ──
+  const envGeo=new THREE.SphereGeometry(40,16,16);
+  const envMat=new THREE.MeshBasicMaterial({side:THREE.BackSide,color:0x050505});
+  scene.add(new THREE.Mesh(envGeo,envMat));
+
+  // ── Lights ──
+  scene.add(new THREE.AmbientLight(0xffffff,0.35));
+  const key=new THREE.DirectionalLight(0xfff5e0,1.8);
+  key.position.set(3,6,5); key.castShadow=true;
+  key.shadow.mapSize.set(1024,1024);
+  scene.add(key);
+  const fill=new THREE.DirectionalLight(0xe0f0ff,0.5);
+  fill.position.set(-4,-2,-3);
+  scene.add(fill);
+  const rim=new THREE.DirectionalLight(0xFFD700,0.8);
+  rim.position.set(-2,3,-4);
+  scene.add(rim);
+  const pt=new THREE.PointLight(0xFFAA00,2.0,10);
+  pt.position.set(0,2,3);
+  scene.add(pt);
+  // Floor light for medal glow
+  const floor=new THREE.PointLight(0xFFCC00,.8,6);
+  floor.position.set(0,-2,1);
+  scene.add(floor);
+
+  // ── Medal geometry & materials ──
+  const isGold=medal.distance>=42;
+  const isSilver=medal.distance>=21&&medal.distance<42;
+  const mColor=isGold?0xF4B400:isSilver?0xD8D8D8:0xCD7F32;
+  const mColor2=isGold?0xC48000:isSilver?0x909090:0x8B5A1E;
+  const mRough=isGold?.15:isSilver?.1:.2;
+
+  const group=new THREE.Group();
+  scene.add(group);
+
+  // ── DISC: built in the XY plane so it faces the camera (Z axis) ──
+  // The medal disc lies flat in XY → faces camera naturally at z=0
+
+  // Side ring (thin cylinder on Z axis = disc edge)
+  // CylinderGeometry is Y-axis, so we rotate 90° on X to make it Z-axis
+  const sideGeo=new THREE.CylinderGeometry(1.3,1.3,.18,80,1,true);
+  const sideMat=new THREE.MeshStandardMaterial({color:mColor2,metalness:.97,roughness:.08});
+  const sideMesh=new THREE.Mesh(sideGeo,sideMat);
+  sideMesh.rotation.x=Math.PI/2; // rotate so the cylinder axis = Z
+  group.add(sideMesh);
+
+  // Front face (CircleGeometry is in XY plane by default → faces +Z = camera)
+  const frontGeo=new THREE.CircleGeometry(1.3,80);
+  frontGeo.translate(0,0,.09); // push slightly forward
+  const frontTex=makeFaceTex(medal,true,isGold,isSilver);
+  const frontMat=new THREE.MeshStandardMaterial({map:frontTex,metalness:.65,roughness:.22,envMapIntensity:.9});
+  group.add(new THREE.Mesh(frontGeo,frontMat));
+
+  // Back face (faces -Z, so flip 180° on Y)
+  const backGeo=new THREE.CircleGeometry(1.3,80);
+  backGeo.translate(0,0,-.09);
+  const backTex=makeFaceTex(medal,false,isGold,isSilver);
+  const backMat=new THREE.MeshStandardMaterial({map:backTex,metalness:.65,roughness:.22,envMapIntensity:.9});
+  const backMesh=new THREE.Mesh(backGeo,backMat);
+  backMesh.rotation.y=Math.PI; // flip to face -Z
+  group.add(backMesh);
+
+  // ── Edge torus (around the disc, in XY plane) ──
+  const torusGeo=new THREE.TorusGeometry(1.3,.072,24,100);
+  // TorusGeometry is already in XY plane → perfect
+  const torusMat=new THREE.MeshStandardMaterial({color:mColor2,metalness:.99,roughness:.05});
+  group.add(new THREE.Mesh(torusGeo,torusMat));
+
+  // ── Inner embossed ring (flat disc slightly in front) ──
+  const innerGeo=new THREE.RingGeometry(.82,.9,64);
+  const innerMat=new THREE.MeshStandardMaterial({color:isGold?0xC48000:isSilver?0x9A9A9A:0xA06020,metalness:.99,roughness:.04,side:THREE.DoubleSide});
+  const innerMesh=new THREE.Mesh(innerGeo,innerMat);
+  innerMesh.position.z=.1;
+  group.add(innerMesh);
+
+  // ── Ribbon: hangs above the medal on Y axis ──
+  const ribColor=isGold?0x1a5c1a:isSilver?0x1a3a8c:0x7a0000;
+  const ribGeo=new THREE.BoxGeometry(.28,1.6,.06);
+  const ribMat=new THREE.MeshStandardMaterial({color:ribColor,metalness:.05,roughness:.85});
+  const rib=new THREE.Mesh(ribGeo,ribMat);
+  rib.position.y=2.1; // above the disc (disc radius=1.3, so top at y=1.3, ribbon starts there)
+  group.add(rib);
+
+  // Ribbon shimmer stripes
+  const stripeMat=new THREE.MeshStandardMaterial({color:0xffffff,metalness:.1,roughness:.6,opacity:.25,transparent:true});
+  for(let i=-3;i<=3;i++){
+    const sg=new THREE.BoxGeometry(.28,.04,.08);
+    const sm=new THREE.Mesh(sg,stripeMat);
+    sm.position.set(0,2.1+i*.19,0);
+    group.add(sm);
+  }
+
+  // ── Clip / bail (semicircle connecting ribbon to medal) ──
+  const clipGeo=new THREE.TorusGeometry(.18,.05,14,32,Math.PI);
+  const clipMat=new THREE.MeshStandardMaterial({color:mColor,metalness:.98,roughness:.06});
+  const clip=new THREE.Mesh(clipGeo,clipMat);
+  // The clip sits at the top of the disc (y=1.3) in the XY plane
+  clip.position.set(0,1.35,0);
+  clip.rotation.z=Math.PI; // open end down, curved end up
+  group.add(clip);
+
+  // ── Subtle glow plane behind medal ──
+  const glowGeo=new THREE.PlaneGeometry(3.5,3.5);
+  const glowMat=new THREE.MeshBasicMaterial({color:isGold?0xF4B400:isSilver?0xC0C0C0:0xCD7F32,transparent:true,opacity:.06});
+  const glow=new THREE.Mesh(glowGeo,glowMat);
+  glow.position.z=-.2;
+  group.add(glow);
+
+  // Initial orientation: slight tilt, facing camera
+  group.rotation.x=.06;
+  group.rotation.y=.12;
+
+  // ── Interaction ──
+  let drag=false,lx=0,ly=0,vx=0,vy=0;
+  let t0dist=0,t0fov=42,idleTmr=null;
+  function resetIdle(){autoRot=false;document.getElementById('vauto').style.opacity='0';clearTimeout(idleTmr);idleTmr=setTimeout(()=>{autoRot=true;document.getElementById('vauto').style.opacity='1';},4000);}
+  wrap.onmousedown=e=>{drag=true;lx=e.clientX;ly=e.clientY;vx=vy=0;resetIdle();};
+  wrap.onmousemove=e=>{if(!drag)return;const dx=e.clientX-lx,dy=e.clientY-ly;vx=dx;vy=dy;group.rotation.y+=dx*.013;group.rotation.x+=dy*.009;lx=e.clientX;ly=e.clientY;};
+  wrap.onmouseup=()=>{drag=false;};
+  wrap.onwheel=e=>{camera.fov=Math.max(20,Math.min(70,camera.fov+e.deltaY*.05));camera.updateProjectionMatrix();resetIdle();};
+  wrap.ontouchstart=e=>{
+    if(e.touches.length===1){drag=true;lx=e.touches[0].clientX;ly=e.touches[0].clientY;vx=vy=0;resetIdle();}
+    if(e.touches.length===2){t0dist=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);t0fov=camera.fov;}
+  };
+  wrap.ontouchmove=e=>{
+    if(e.touches.length===1&&drag){const dx=e.touches[0].clientX-lx,dy=e.touches[0].clientY-ly;vx=dx;vy=dy;group.rotation.y+=dx*.015;group.rotation.x+=dy*.011;lx=e.touches[0].clientX;ly=e.touches[0].clientY;}
+    if(e.touches.length===2){const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);camera.fov=Math.max(20,Math.min(70,t0fov-(d-t0dist)*.06));camera.updateProjectionMatrix();}
+  };
+  wrap.ontouchend=()=>{drag=false;};
+
+  // ── Animate ──
+  let t=0;
+  function loop(){
+    threeAF=requestAnimationFrame(loop);
+    t+=.016;
+    if(autoRot){group.rotation.y+=.006;}else{vx*=.92;vy*=.92;group.rotation.y+=vx*.005;group.rotation.x=Math.max(-1.2,Math.min(1.2,group.rotation.x+vy*.004));}
+    // Dynamic light swing
+    pt.position.x=Math.sin(t*.7)*2.5;
+    pt.position.z=Math.cos(t*.7)*2+2.5;
+    floor.position.x=Math.cos(t*.5)*1.5;
+    renderer.render(scene,camera);
+  }
+  loop();
+  threeR=renderer;threeScene=scene;threeCamera=camera;threeGrp=group;
+
+  // Hide hint after 3s
+  setTimeout(()=>{const h=document.getElementById('vhint');if(h)h.style.opacity='0';},3000);
+
+  // Populate data panel
+  document.getElementById('vt').textContent=medal.name.length>22?medal.name.slice(0,22)+'…':medal.name;
+  document.getElementById('vdp-n').textContent=medal.name;
+  document.getElementById('vdp-s').textContent=`${medal.city}, ${medal.country} · ${medal.date}`;
+  document.getElementById('vdp-g').innerHTML=[
+    {v:medal.distance+'km',l:'Distância'},{v:medal.time||'—',l:'Tempo'},{v:medal.pace||'—',l:'Pace'},
+    {v:medal.position?'#'+medal.position.toLocaleString():'—',l:'Posição'},{v:medal.total?medal.total.toLocaleString():'—',l:'Atletas'},{v:calcXP(medal).toLocaleString()+' XP',l:'XP Ganho'}
+  ].map(s=>`<div class="vdp-s"><div class="dv">${s.v}</div><div class="dl">${s.l}</div></div>`).join('');
+  document.getElementById('vdp-id').innerHTML=`<span style="font-family:var(--FC);font-size:9px;color:var(--g2);text-transform:uppercase;letter-spacing:.6px;font-weight:700;flex-shrink:0">ID</span><span style="font-family:'Courier New',monospace;font-size:11px;color:var(--gold);flex:1;margin:0 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${medal.mid}</span><span style="font-family:var(--FC);font-size:10px;font-weight:700;color:${medal.type!=='scan'?'var(--ok)':'var(--g3)'}flex-shrink:0">${medal.type==='worldmajor'?'⭐':medal.type==='official'?'✓ Oficial':'📷'}</span>`;
+}
+
+// ── FACE TEXTURE (Canvas → Three.CanvasTexture) ──────────
+function makeFaceTex(medal,front,isGold,isSilver){
+  const tc=document.createElement('canvas');
+  tc.width=512; tc.height=512;
+  const ctx=tc.getContext('2d');
+  const col=isGold?'#F4B400':isSilver?'#D8D8D8':'#CD7F32';
+  const dark=isGold?'#8a6200':isSilver?'#777':'#6B3A10';
+  const darker=isGold?'#5a4000':isSilver?'#444':'#3a1a00';
+
+  // Background fill
+  ctx.fillStyle=dark;
+  ctx.fillRect(0,0,512,512);
+  // Radial gradient
+  const g=ctx.createRadialGradient(256,256,40,256,256,256);
+  g.addColorStop(0,col);
+  g.addColorStop(.5,dark);
+  g.addColorStop(1,darker);
+  ctx.fillStyle=g;
+  ctx.beginPath();ctx.arc(256,256,250,0,Math.PI*2);ctx.fill();
+
+  if(front){
+    // Concentric rings
+    ctx.strokeStyle='rgba(255,255,255,0.12)';ctx.lineWidth=5;
+    [235,205,165].forEach(r=>{ctx.beginPath();ctx.arc(256,256,r,0,Math.PI*2);ctx.stroke();});
+    // Sunray emboss
+    ctx.save();ctx.translate(256,256);
+    for(let i=0;i<12;i++){
+      const a=i*Math.PI/6;
+      ctx.strokeStyle='rgba(255,255,255,0.07)';ctx.lineWidth=3;
+      ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(Math.cos(a)*230,Math.sin(a)*230);ctx.stroke();
+    }
+    ctx.restore();
+    // Center embossed circle
+    ctx.beginPath();ctx.arc(256,256,110,0,Math.PI*2);
+    const cg=ctx.createRadialGradient(256,256,0,256,256,110);
+    cg.addColorStop(0,'rgba(255,255,255,0.18)');cg.addColorStop(1,'rgba(0,0,0,0.3)');
+    ctx.fillStyle=cg;ctx.fill();
+    ctx.strokeStyle='rgba(255,255,255,0.2)';ctx.lineWidth=4;ctx.stroke();
+    // Distance text
+    ctx.font='bold 80px Impact,Arial Black,sans-serif';
+    ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillStyle='rgba(0,0,0,0.55)';ctx.fillText(medal.distance>=42?'42K':medal.distance>=21?'21K':Math.round(medal.distance)+'K',258,264);
+    ctx.fillStyle='rgba(255,255,255,0.85)';ctx.fillText(medal.distance>=42?'42K':medal.distance>=21?'21K':Math.round(medal.distance)+'K',256,260);
+    // Race name arc (top)
+    ctx.font='bold 22px Arial';ctx.textAlign='center';
+    ctx.fillStyle='rgba(0,0,0,0.5)';
+    const rn=medal.name.length>24?medal.name.slice(0,22)+'…':medal.name;
+    ctx.fillText(rn,256,115);
+    ctx.fillStyle='rgba(255,255,255,0.75)';ctx.fillText(rn,256,113);
+    // Year
+    ctx.font='bold 30px Arial';
+    ctx.fillStyle='rgba(0,0,0,0.4)';ctx.fillText(medal.date.slice(0,4),256,360);
+    ctx.fillStyle='rgba(255,255,255,0.6)';ctx.fillText(medal.date.slice(0,4),256,358);
+  }else{
+    // Back face
+    ctx.font='bold 56px Impact,Arial Black,sans-serif';
+    ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillStyle='rgba(0,0,0,0.4)';ctx.fillText('PODIUM',258,192);
+    ctx.fillStyle='rgba(255,255,255,0.7)';ctx.fillText('PODIUM',256,190);
+    ctx.font='20px Arial';ctx.fillStyle='rgba(255,255,255,0.45)';
+    ctx.fillText(medal.mid,256,265);
+    ctx.fillText(medal.city+', '+medal.country,256,300);
+  }
+  const tex=new THREE.CanvasTexture(tc);
+  tex.encoding=THREE.sRGBEncoding;
+  return tex;
+}
+
+function destroyV(){
+  if(threeAF)cancelAnimationFrame(threeAF);
+  if(threeR){threeR.dispose();threeR=null;}
+  threeScene=threeCamera=threeGrp=null; threeAF=null;
+  autoRot=true;vdpOpen=true;
+  const h=document.getElementById('vhint'); if(h)h.style.opacity='1';
+  const dp=document.getElementById('vdp'); if(dp)dp.classList.remove('up');
+  document.getElementById('vauto').style.opacity='1';
+}
+function toggleVDP(){vdpOpen=!vdpOpen;document.getElementById('vdp').classList.toggle('up',!vdpOpen);}
+
+// ── PROFILE ───────────────────────────────────────────────
+function rProfile(){
+  const lv=getLevel(ST.user.xp),nxt=getNextLevel(ST.user.xp),prog=getLvProgress(ST.user.xp);
+  const fr=getEq('frame'),eff=getEq('effect'),ttl=getEq('title');
+  document.getElementById('ph-avr').style.background=fr?fr.color:'var(--g2)';
+  document.getElementById('ph-ef').style.borderColor=eff?eff.color:'transparent';
+  document.getElementById('ph-ttl').style.color=ttl?ttl.color:'var(--gold)';
+  document.getElementById('ph-ttl').textContent=ttl?`✦ ${ttl.name}`:`✦ ${lv.title}`;
+  document.getElementById('ph-lvnum').textContent=lv.n;
+  document.getElementById('ph-lvnum').style.color=lv.color;
+  document.getElementById('ph-lvtitle').textContent=lv.title;
+  document.getElementById('ph-lvsub').textContent=`${ST.user.xp.toLocaleString()} XP total`;
+  document.getElementById('ph-pp').textContent=ST.user.pp;
+  document.getElementById('ph-xpl').textContent=`${ST.user.xp.toLocaleString()} XP`;
+  document.getElementById('ph-xpbar').style.width=(prog*100).toFixed(1)+'%';
+  document.getElementById('pst-m').textContent=ST.medals.length;
+  document.getElementById('pst-k').textContent=Math.round(totalKm());
+  document.getElementById('pst-x').textContent=(ST.user.xp/1000).toFixed(1)+'k';
+  if(nxt){
+    document.getElementById('ph-xpn').textContent=`→ Nv.${nxt.n}: ${nxt.xp.toLocaleString()}`;
+    document.getElementById('ph-xph').textContent=`${(nxt.xp-ST.user.xp).toLocaleString()} XP para ${nxt.title}`;
+  }
+  // Dynamic user fields
+  const n=document.getElementById('ph-n'); if(n)n.textContent=ST.user.name;
+  const h=document.getElementById('ph-h'); if(h)h.textContent=ST.user.handle;
+  const b=document.getElementById('ph-bio'); if(b)b.textContent=ST.user.bio||(ST.user.city?`📍 ${ST.user.city}, ${ST.user.country}`:'Corredor PODIUM 🏃');
+  rPhMGrid();rCosmetics();rLvTable();
+}
+function rPhMGrid(){
+  const g=document.getElementById('ph-mgrid');if(!g)return;
+  g.innerHTML=ST.medals.map(m=>`
+    <div class="mgi ${m.type!=='scan'?'official':''}" onclick="openMV('${m.id}')">
+      ${m.type==='worldmajor'?'<div class="mgi-off">⭐</div>':m.type==='official'?'<div class="mgi-off">✓</div>':''}
+      <div class="mgi-m ${mClass(m)}">${m.distance>=42?'🏅':m.distance>=21?'🥈':'🎖️'}</div>
+      <div class="mgi-d">${m.distance>=42?'42K':m.distance>=21?'21K':m.distance+'K'}</div>
+      <div class="mgi-n">${m.name.replace(/ 20\d\d/,'').slice(0,20)}</div>
+    </div>`).join('')+`<div class="mgi-add" onclick="nav('add')"><span>+</span><p>Adicionar</p></div>`;
+}
+function ptab(n){
+  [1,2,3].forEach(i=>{document.getElementById('pt'+i).classList.toggle('on',i===n);document.getElementById('pc'+i).style.display=i===n?'':'none';});
+  if(n===2)rCosmetics(); if(n===3)rLvTable();
+}
+function rCosmetics(){
+  const cats=[{k:'frames',l:'Frames de Perfil'},{k:'pedestals',l:'Pedestais'},{k:'effects',l:'Efeitos de Avatar'},{k:'titles',l:'Títulos'}];
+  const lv=getLevel(ST.user.xp);
+  document.getElementById('cs-content').innerHTML=cats.map(cat=>`
+    <div class="cs-sec"><div class="cs-cat">${cat.l}</div>
+    <div class="csgrid">${ST.cosm[cat.k].map(item=>{
+      const unlocked=item.owned||(item.lvReq<=lv.n);
+      return `<div class="ci ${item.equipped?'eqd':''} ${!unlocked?'lkd':''}" onclick="${unlocked?`eqCosm('${cat.k}','${item.id}')`:''}"  title="${unlocked?'Equipar':'Nv.'+item.lvReq+' necessário'}">
+        ${item.equipped?'<div class="ci-etag">Ativo</div>':''}
+        ${!unlocked?'<div class="ci-ltag">🔒</div>':''}
+        <div class="ci-icon" style="border-color:${item.color};background:${item.color}20">${item.icon}</div>
+        <div class="ci-name">${item.name}</div>
+        <div class="ci-req" style="color:${item.color}">${unlocked?'Nv.'+item.lvReq:'Nv.'+item.lvReq+' req.'}</div>
+      </div>`;}).join('')}</div></div>`).join('');
+}
+function eqCosm(cat,id){
+  const items=ST.cosm[cat];
+  const item=items.find(i=>i.id===id);
+  if(!item)return;
+  const lv=getLevel(ST.user.xp);
+  if(item.lvReq>lv.n&&!item.owned){toast(`Requer Nível ${item.lvReq}`,'gold');return;}
+  if(item.equipped){item.equipped=false;toast(`${item.name} removido`);}
+  else{items.forEach(i=>i.equipped=false);item.equipped=true;item.owned=true;toast(`${item.name} equipado! ✓`,'ok');}
+  rCosmetics();rProfile();
+}
+function rLvTable(){
+  const curLv=getLevel(ST.user.xp);
+  const prog=getLvProgress(ST.user.xp);
+  document.getElementById('lv-table').innerHTML=LVLS.map(l=>{
+    const done=ST.user.xp>=l.xp;
+    const isCur=l.n===curLv.n;
+    const pct=isCur?(prog*100).toFixed(0):done?100:0;
+    return `<div class="lv-row-item ${isCur?'cur':''} ${done&&!isCur?'done':''}">
+      <div class="lv-ri-num" style="color:${l.color}">${l.n}</div>
+      <div class="lv-ri-info">
+        <div class="lv-ri-title" style="color:${isCur?l.color:done?'var(--g1)':'var(--g3)'}">${l.title}${isCur?' ← você':''}</div>
+        <div class="lv-ri-xp">${l.xp.toLocaleString()} XP · Unlock: ${l.unlock}</div>
+      </div>
+      <div class="lv-ri-pp" style="color:var(--pp)">+${l.pp}PP</div>
+      <div class="lv-ri-bar"><div class="lv-ri-track"><div class="lv-ri-fill" style="width:${pct}%;background:${l.color}"></div></div></div>
+    </div>`;}).join('');
+}
+
+// ── STORE ─────────────────────────────────────────────────
+let storeFilter='all';
+function storeCat(cat,btn){
+  storeFilter=cat;
+  document.querySelectorAll('.sc-btn').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on'); rStore();
+}
+function rStore(){
+  document.getElementById('store-pp').textContent=ST.user.pp;
+  const lv=getLevel(ST.user.xp);
+  let items=STORE_ITEMS;
+  if(storeFilter!=='all')items=items.filter(i=>i.type===storeFilter);
+  document.getElementById('store-grid').innerHTML=items.map(item=>{
+    const canAfford=ST.user.pp>=item.ppPrice;
+    const locked=item.lvReq>lv.n&&!item.owned;
+    return `<div class="si ${item.owned?'owned':''}" onclick="buyItem('${item.id}')">
+      <div class="si-img" style="background:${item.color}15;border-bottom:1px solid ${item.color}22">
+        <span style="font-size:44px">${item.icon}</span>
+        ${item.owned?'<div style="position:absolute;top:8px;right:8px;background:rgba(34,197,94,.15);border:1px solid rgba(34,197,94,.3);border-radius:6px;padding:3px 7px;font-family:var(--FC);font-size:10px;font-weight:700;color:var(--ok)">✓ Obtido</div>':''}
+        ${locked?'<div style="position:absolute;top:8px;right:8px;background:rgba(0,0,0,.6);border-radius:6px;padding:3px 7px;font-family:var(--FC);font-size:10px;font-weight:700;color:var(--g2)">🔒 Nv.'+item.lvReq+'</div>':''}
+      </div>
+      <div class="si-info">
+        <div class="si-name">${item.name}</div>
+        <div class="si-desc">${item.type==='frame'?'Frame de perfil':item.type==='pedestal'?'Pedestal do medalheiro':item.type==='effect'?'Efeito do avatar':item.type==='title'?'Título de perfil':item.type==='boost'?'Bônus temporário':'Item'} · Nv.${item.lvReq}+</div>
+        <div class="si-footer">
+          <div class="si-price ${item.owned?'owned-lbl':''}">${item.owned?'Obtido':'💜 '+item.ppPrice+' PP'}</div>
+          ${!item.owned?`<button class="si-buybtn ${!canAfford||locked?'':''}${locked?'':''}${!canAfford?'opacity:.4':''}" style="${!canAfford||locked?'opacity:.4;cursor:not-allowed':''}" onclick="event.stopPropagation();buyItem('${item.id}')">${locked?'Bloqueado':canAfford?'Comprar':'Sem PP'}</button>`:'<button class="si-buybtn owned-btn">✓ Equipar</button>'}
+        </div>
+      </div>
+    </div>`;}).join('');
+}
+function buyItem(id){
+  const item=STORE_ITEMS.find(i=>i.id===id);
+  if(!item)return;
+  const lv=getLevel(ST.user.xp);
+  if(item.lvReq>lv.n){toast(`Requer Nível ${item.lvReq}`,'gold');return;}
+  if(item.owned){
+    // Equip
+    for(const arr of Object.values(ST.cosm)){
+      const ci=arr.find(c=>c.id===id);
+      if(ci){arr.forEach(c=>c.equipped=false);ci.equipped=true;break;}
+    }
+    toast(`${item.name} equipado!`,'ok');rStore();return;
+  }
+  if(ST.user.pp<item.ppPrice){toast(`Faltam ${item.ppPrice-ST.user.pp} PP`,'gold');return;}
+  ST.user.pp-=item.ppPrice;
+  item.owned=true;
+  // Also update in cosm
+  for(const arr of Object.values(ST.cosm)){
+    const ci=arr.find(c=>c.id===id);
+    if(ci){ci.owned=true;break;}
+  }
+  toast(`${item.name} comprado! (-${item.ppPrice} PP)`,'pp');
+  rStore();
+}
+
+// ── ADD MEDAL ─────────────────────────────────────────────
+let fDist=42.195,fClass='mg';
+function setD(d,cls,btn){
+  fDist=d;fClass=cls;
+  document.querySelectorAll('.dp').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+  document.getElementById('fd').value=d;
+  updPrev();
+}
+function updPrev(){
+  const n=document.getElementById('fn').value||'Nome da prova';
+  const d=parseFloat(document.getElementById('fd').value)||fDist;
+  const cls=d>=42?'mg':d>=21?'ms':'mb';
+  document.getElementById('fp-n').textContent=n.length>30?n.slice(0,30)+'…':n;
+  document.getElementById('fp-d').textContent=d+' km';
+  document.getElementById('fp-c').className='prev-c '+cls;
+  document.getElementById('fp-x').textContent='+'+calcXPfromDist(d)+' XP ao salvar';
+}
+function calcXPfromDist(d){
+  let x=XPS.scan+d*XPS.km;
+  if(d>=42)x+=XPS.r42k; else if(d>=21)x+=XPS.r21k; else if(d>=10)x+=XPS.r10k; else x+=XPS.r5k;
+  return Math.round(x);
+}
+function saveMedal(){
+  const name=document.getElementById('fn').value.trim();
+  if(!name){toast('Digite o nome da prova','gold');return;}
+  const dist=parseFloat(document.getElementById('fd').value)||42.195;
+  const type=document.getElementById('ftype').value;
+  let xp=calcXPfromDist(dist);
+  if(type==='official')xp+=(XPS.official-XPS.scan);
+  if(type==='worldmajor')xp+=(XPS.wmajor-XPS.scan);
+  const oldLv=getLevel(ST.user.xp);
+  const medal={
+    id:'m'+Date.now(),name,distance:dist,
+    time:document.getElementById('ft').value,
+    pace:document.getElementById('fp2').value,
+    date:document.getElementById('fdt').value||new Date().toISOString().slice(0,10),
+    city:document.getElementById('fc').value||'',
+    country:document.getElementById('fco').value||'Brasil',
+    position:parseInt(document.getElementById('fpos').value)||null,
+    total:parseInt(document.getElementById('ftot').value)||null,
+    notes:document.getElementById('fnotes').value,
+    type,
+    mid:type==='scan'?`SCAN-${name.slice(0,4).toUpperCase().replace(/\s/,'')}${new Date().getFullYear()}-RC`:`${name.slice(0,3).toUpperCase().replace(/\s/,'')}${new Date().getFullYear()}-${String(Math.round(dist)).padStart(3,'0')}-${String(Math.floor(Math.random()*99999)).padStart(6,'0')}`,
+    likes:0,km:dist
+  };
+  ST.medals.unshift(medal);
+  ST.user.xp+=xp;
+  ST.user.pp+=50; // PP por medalha
+  const newLv=getLevel(ST.user.xp);
+  ['fn','ft','fp2','fnotes','fpos','ftot'].forEach(i=>document.getElementById(i).value='');
+  if(newLv.n>oldLv.n)setTimeout(()=>showLvUp(newLv,oldLv),400);
+  else toast(`🏅 +${xp} XP · +50 PP`,'gold');
+  setTimeout(()=>nav('acervo'),500);
+}
+function showLvUp(lv,prev){
+  document.getElementById('lvo-num').textContent=lv.n;
+  document.getElementById('lvo-num').style.color=lv.color;
+  document.getElementById('lvo-title').textContent=lv.title;
+  document.getElementById('lvo-sub').textContent=`+${lv.pp} PP ganhos · ${lv.unlock}`;
+  document.getElementById('lvo-rewards').innerHTML=`
+    <div class="lvo-rew" style="color:var(--gold)">⚔️ Nível ${lv.n}</div>
+    <div class="lvo-rew" style="color:var(--pp)">+${lv.pp} PP</div>
+    <div class="lvo-rew" style="color:var(--ok)">✨ ${lv.unlock}</div>
+  `;
+  ST.user.pp+=lv.pp;
+  document.getElementById('lv-overlay').style.display='flex';
+}
+function closeLvUp(){
+  document.getElementById('lv-overlay').style.display='none';
+  rFeed();rProfile();
+}
+
+// ── ALBUM ─────────────────────────────────────────────────
+function rAlbum(){
+  const lv=getLevel(ST.user.xp);
+  document.getElementById('alb-owner').textContent=`${ST.user.handle} · ${lv.title}`;
+  document.getElementById('alb-stats').innerHTML=`
+    <div style="text-align:center"><div style="font-family:var(--FD);font-size:26px;color:var(--w)">${ST.medals.length}</div><div style="font-family:var(--FC);font-size:9px;color:var(--g2);text-transform:uppercase;letter-spacing:.6px">Medalhas</div></div>
+    <div style="text-align:center"><div style="font-family:var(--FD);font-size:26px;color:var(--w)">${Math.round(totalKm())}</div><div style="font-family:var(--FC);font-size:9px;color:var(--g2);text-transform:uppercase;letter-spacing:.6px">km</div></div>
+    <div style="text-align:center"><div style="font-family:var(--FD);font-size:26px;color:${lv.color}">Nv.${lv.n}</div><div style="font-family:var(--FC);font-size:9px;color:var(--g2);text-transform:uppercase;letter-spacing:.6px">${lv.title}</div></div>`;
+  const ms=[...ST.medals];
+  while(ms.length<18)ms.push(null);
+  const rows=[];let i=0,rl=3;
+  while(i<18){rows.push(ms.slice(i,i+rl));i+=rl;rl=rl===3?2:3;}
+  document.getElementById('hc-grid').innerHTML=rows.map(row=>`
+    <div class="hcrow">${row.map(m=>m?`
+      <div class="hcc ${m.distance>=42?'hcg':m.distance>=21?'hcs':'hcb'}" onclick="openMV('${m.id}')">
+        <div class="hci">
+          <div class="hc-e">${m.distance>=42?'🏅':m.distance>=21?'🥈':'🎖️'}</div>
+          <div class="hc-d" style="color:${m.distance>=42?'var(--gold)':m.distance>=21?'var(--silver)':'var(--bronze)'}">${m.distance>=42?'42K':m.distance>=21?'21K':m.distance+'K'}</div>
+          <div class="hc-n">${m.name.split(' ')[0].slice(0,8)}</div>
+        </div>
+      </div>`:`
+      <div class="hcc hce"><div class="hci"><div class="hce-icon">·</div></div></div>`
+    ).join('')}</div>`).join('');
+}
+// Renders album-area into a detached clone (outside overflow:hidden) for html2canvas
+async function captureAlbum(){
+  const src=document.getElementById('album-area');
+  const rect=src.getBoundingClientRect();
+  const clone=src.cloneNode(true);
+  clone.style.cssText=`position:fixed;top:0;left:0;width:${src.offsetWidth}px;z-index:-9999;opacity:0;pointer-events:none;background:#050505;font-family:'DM Sans',sans-serif`;
+  document.body.appendChild(clone);
+  await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))); // wait 2 frames for render
+  try{
+    const c=await html2canvas(clone,{backgroundColor:'#050505',scale:2.5,useCORS:true,logging:false,width:src.offsetWidth,height:clone.scrollHeight});
+    return c;
+  }finally{document.body.removeChild(clone);}
+}
+async function exportAlbum(){
+  toast('Gerando PNG…','gold');
+  try{
+    const c=await captureAlbum();
+    const a=document.createElement('a');a.download='podium-album.png';a.href=c.toDataURL('image/png');a.click();
+    toast('PNG salvo! 📸','ok');
+  }catch(e){console.error(e);toast('Erro: '+e.message,'gold');}
+}
+async function shareAlbum(){
+  try{
+    const c=await captureAlbum();
+    c.toBlob(async b=>{
+      if(navigator.share&&b){try{await navigator.share({title:'Meu Álbum PODIUM',text:`${ST.medals.length} medalhas · ${Math.round(totalKm())}km`,files:[new File([b],'podium-album.png',{type:'image/png'})]});return;}catch{}}
+      const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download='podium-album.png';a.click();URL.revokeObjectURL(u);toast('PNG baixado!','ok');
+    },'image/png');
+  }catch{exportAlbum();}
+}
+
+// ── SHARE SINGLE ──────────────────────────────────────────
+function openShareSingle(id){
+  curMedal=id;
+  const m=ST.medals.find(x=>x.id===id);
+  if(!m)return;
+  const cls=mClass(m);
+  const disc=document.getElementById('sc-disc');
+  disc.className='sc-mdisc '+cls;
+  disc.textContent=m.distance>=42?'🏅':m.distance>=21?'🥈':'🎖️';
+  document.getElementById('sc-name').textContent=m.name;
+  document.getElementById('sc-meta').textContent=`${m.city}, ${m.country} · ${m.date}`;
+  document.getElementById('sc-grid').innerHTML=[
+    {v:m.distance+'km',l:'Distância'},{v:m.time||'—',l:'Tempo'},{v:m.pace||'—',l:'Pace'},
+    {v:m.position?'#'+m.position.toLocaleString():'—',l:'Posição'},{v:m.total?m.total.toLocaleString():'—',l:'Atletas'},{v:calcXP(m)+' XP',l:'XP'}
+  ].map(s=>`<div class="sc-s"><div class="sv">${s.v}</div><div class="sl">${s.l}</div></div>`).join('');
+  document.getElementById('sc-id').textContent=m.mid;
+  document.getElementById('share-back').onclick=()=>nav(prevScr==='viewer'?'viewer':'acervo');
+  nav('share');
+}
+async function dlShare(){
+  toast('Gerando…','gold');
+  try{
+    const m=ST.medals.find(x=>x.id===curMedal);
+    const c=await html2canvas(document.getElementById('share-card'),{backgroundColor:'#0f0c00',scale:3,useCORS:true,logging:false});
+    const a=document.createElement('a');a.download=`podium-${m?m.name.replace(/\s+/g,'-').toLowerCase():'medal'}.png`;a.href=c.toDataURL('image/png');a.click();
+    toast('PNG salvo! 🏅','ok');
+  }catch(e){toast('Erro','gold');}
+}
+async function wsShare(){
+  const m=ST.medals.find(x=>x.id===curMedal);
+  if(!m)return;
+  try{
+    const c=await html2canvas(document.getElementById('share-card'),{backgroundColor:'#0f0c00',scale:2,useCORS:true,logging:false});
+    c.toBlob(async b=>{
+      if(navigator.share&&b){try{await navigator.share({title:`🏅 ${m.name}`,text:`${m.distance}km em ${m.time||'?'} · PODIUM`,files:[new File([b],'podium-medal.png',{type:'image/png'})]});toast('Compartilhado!','ok');}catch{}}
+      else dlShare();
+    },'image/png');
+  }catch{dlShare();}
+}
+
+// ── EDIT PROFILE ─────────────────────────────────────────
+function rEditProfile(){
+  const u=ST.user;
+  const fr=getEq('frame');
+  // Avatar ring
+  const ring=document.getElementById('ep-av-ring');
+  if(ring)ring.style.background=fr?fr.color:'var(--gold)';
+  // Fill fields
+  const set=(id,val)=>{const el=document.getElementById(id);if(el)el.value=val||'';};
+  set('ep-name',u.name);
+  set('ep-handle',u.handle);
+  set('ep-bio',u.bio);
+  set('ep-city',u.city);
+  set('ep-country',u.country);
+  set('ep-birth',u.birth);
+  set('ep-pace',u.pace);
+  set('ep-weight',u.weight);
+  set('ep-height',u.height);
+  // Selects
+  const setS=(id,val)=>{const el=document.getElementById(id);if(el){const opt=[...el.options].find(o=>o.value===val);if(opt)el.value=val;}};
+  setS('ep-gender',u.gender);
+  setS('ep-level',u.level);
+  setS('ep-preferred',u.preferred);
+  setS('ep-goal',u.goal);
+  // Integrations
+  const ints=u.integrations||{};
+  Object.entries(ints).forEach(([k,v])=>{
+    const card=document.getElementById('int-'+k);
+    const status=document.getElementById('ist-'+k);
+    if(card){card.className='int-card'+(v?' connected':'');}
+    if(status){status.textContent=v?'✓ Conectado':'Conectar →';status.className='int-status '+(v?'ok':'off');}
+  });
+  // Privacy toggles
+  const priv=u.privacy||{};
+  Object.entries(priv).forEach(([k,v])=>{
+    const el=document.getElementById('tgl-'+k);
+    if(el)el.classList.toggle('on',v);
+  });
+}
+
+function saveProfile(){
+  const g=(id)=>{const el=document.getElementById(id);return el?el.value.trim():'';};
+  const prev=ST.user.name;
+  ST.user.name=g('ep-name')||ST.user.name;
+  ST.user.handle=g('ep-handle')||ST.user.handle;
+  ST.user.bio=g('ep-bio');
+  ST.user.city=g('ep-city');
+  ST.user.country=g('ep-country');
+  ST.user.birth=g('ep-birth');
+  ST.user.pace=g('ep-pace');
+  ST.user.weight=parseFloat(g('ep-weight'))||ST.user.weight;
+  ST.user.height=parseFloat(g('ep-height'))||ST.user.height;
+  ST.user.gender=document.getElementById('ep-gender')?.value||ST.user.gender;
+  ST.user.level=document.getElementById('ep-level')?.value||ST.user.level;
+  ST.user.preferred=document.getElementById('ep-preferred')?.value||ST.user.preferred;
+  ST.user.goal=document.getElementById('ep-goal')?.value||ST.user.goal;
+  // +100 PP bonus for completing profile (once)
+  if(!ST.user.profileComplete&&ST.user.name&&ST.user.bio&&ST.user.city){
+    ST.user.profileComplete=true;
+    ST.user.pp+=100;
+    toast('Perfil completo! +100 PP 🎉','pp');
+  }else{
+    toast('Perfil salvo! ✓','ok');
+  }
+  setTimeout(()=>nav('profile'),400);
+}
+
+function changeAvatar(){
+  // In real app: open image picker. For demo, cycle emoji avatars
+  const avatars=['RC','🏃','⚡','🥇','🔥','💎','👑'];
+  const cur=document.getElementById('ep-av');
+  if(!cur)return;
+  const idx=avatars.indexOf(cur.textContent);
+  cur.textContent=avatars[(idx+1)%avatars.length];
+  toast('Avatar atualizado','ok');
+}
+
+function toggleIntegration(name){
+  const isConn=ST.user.integrations[name];
+  if(isConn){
+    // Disconnect
+    ST.user.integrations[name]=false;
+    const card=document.getElementById('int-'+name);
+    const status=document.getElementById('ist-'+name);
+    if(card){card.className='int-card';}
+    if(status){status.textContent='Conectar →';status.className='int-status off';}
+    toast(`${name.charAt(0).toUpperCase()+name.slice(1)} desconectado`,'gold');
+  }else{
+    // Simulate OAuth connect flow
+    const card=document.getElementById('int-'+name);
+    const status=document.getElementById('ist-'+name);
+    if(status){status.textContent='Conectando…';status.className='int-status pending';}
+    if(card)card.className='int-card connecting';
+    toast(`Conectando ao ${name.charAt(0).toUpperCase()+name.slice(1)}…`,'gold');
+    setTimeout(()=>{
+      ST.user.integrations[name]=true;
+      if(card)card.className='int-card connected';
+      if(status){status.textContent='✓ Conectado';status.className='int-status ok';}
+      // Grant PP for first integration
+      const totalConn=Object.values(ST.user.integrations).filter(Boolean).length;
+      if(totalConn===1){ST.user.pp+=50;toast(`${name.charAt(0).toUpperCase()+name.slice(1)} conectado! +50 PP 🎉`,'pp');}
+      else toast(`${name.charAt(0).toUpperCase()+name.slice(1)} conectado! ✓`,'ok');
+    },1800);
+  }
+}
+
+function toggleTgl(key){
+  ST.user.privacy[key]=!ST.user.privacy[key];
+  const el=document.getElementById('tgl-'+key);
+  if(el)el.classList.toggle('on',ST.user.privacy[key]);
+  toast(ST.user.privacy[key]?'Ativado':'Desativado');
+}
+
+function confirmDelete(){
+  if(confirm('Tem certeza? Esta ação é irreversível e apagará todas as suas medalhas e XP.')){
+    toast('Conta excluída. Até logo! 👋','gold');
+    setTimeout(()=>nav('splash'),1500);
+  }
+}
+
+// ── TOAST ─────────────────────────────────────────────────
+let toastTmr=null;
+function toast(msg,type='gold'){
+  const el=document.getElementById('toast');
+  el.textContent=msg;el.className=`${type} show`;
+  clearTimeout(toastTmr);
+  toastTmr=setTimeout(()=>el.classList.remove('show'),2500);
+}
+
+// ── INIT ─────────────────────────────────────────────────
+document.getElementById('fdt').value=new Date().toISOString().slice(0,10);
+updPrev();rFeed();rAcervo();
+</script>
+</body>
+</html>
